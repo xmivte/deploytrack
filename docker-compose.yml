@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:17
+    container_name: deploytrack-db
+    environment:
+      POSTGRES_DB: deploytrack
+      POSTGRES_USER: deploytrack
+      POSTGRES_PASSWORD: deploytrack
+    ports:
+      - "5432:5432"
+    volumes:
+      - deploytrack-data:/var/lib/postgresql/data
+
+volumes:
+  deploytrack-data:
