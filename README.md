@@ -126,3 +126,66 @@ JSON formatą. API su PostgreSQL duomenų baze bendrauja per Entity Framework Co
 ![Sistemos DeployTrack diegimo diagrama](docs/diegimo-diagrama.png)
 
 *1 pav. Sistemos DeployTrack diegimo diagrama*
+
+## 4. Paleidimas
+
+Reikia .NET 10 SDK ir Docker Desktop.
+
+```bash
+docker compose up -d
+dotnet run --project DeployTrack.Api
+```
+
+Pirmą kartą paleidus API pati sukuria duomenų bazės lenteles ir užpildo jas
+demonstraciniais duomenimis: 5 projektais, 14 aplinkų ir 48 diegimais.
+
+* API: http://localhost:5233/api/projects
+* OpenAPI specifikacija: http://localhost:5233/openapi/v1.json
+* Specifikacijos peržiūra ir užklausų bandymas naršyklėje: http://localhost:5233/scalar
+
+Norint grąžinti pradinius duomenis, duomenų bazę reikia ištrinti ir API paleisti iš naujo:
+
+```bash
+dotnet tool restore
+dotnet dotnet-ef database drop -f --project DeployTrack.Api
+dotnet run --project DeployTrack.Api
+```
+
+### Postman
+
+`postman/DeployTrack.postman_collection.json` importuojamas į Postman ir paleidžiamas per
+Collection Runner. Rinkinį sudaro trys aplankai:
+
+1. **All 15 methods.** Sukuria projektą, aplinką ir diegimą, iškviečia visus 15 metodų ir
+   sukurtus įrašus ištrina, todėl rinkinį galima leisti pakartotinai.
+2. **Composite resource.** Projekto apžvalga.
+3. **Error cases.** 400, 404, 409 ir 422 atsakymai.
+
+## 5. API
+
+| Metodas | Kelias | Sėkmės atsakymas |
+|---------|--------|------------------|
+| GET | `/api/projects?search=&page=&pageSize=` | 200 |
+| GET | `/api/projects/{id}` | 200 |
+| POST | `/api/projects` | 201 |
+| PUT | `/api/projects/{id}` | 200 |
+| DELETE | `/api/projects/{id}` | 204 |
+| GET | `/api/projects/{projectId}/environments?type=&requiresApproval=&page=&pageSize=` | 200 |
+| GET | `/api/projects/{projectId}/environments/{id}` | 200 |
+| POST | `/api/projects/{projectId}/environments` | 201 |
+| PUT | `/api/projects/{projectId}/environments/{id}` | 200 |
+| DELETE | `/api/projects/{projectId}/environments/{id}` | 204 |
+| GET | `/api/projects/{projectId}/environments/{environmentId}/deployments?status=&from=&to=&page=&pageSize=` | 200 |
+| GET | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | 200 |
+| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments` | 201 |
+| PUT | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | 200 |
+| DELETE | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | 204 |
+| GET | `/api/projects/{id}/overview` | 200 |
+
+Klaidos grąžinamos `application/problem+json` formatu (RFC 9457):
+
+* **400**: užklausos nepavyksta perskaityti (sugadintas JSON, netinkamas reikšmės tipas,
+  neteisingi užklausos parametrai);
+* **404**: resursas nerastas arba nepriklauso nurodytam tėviniam resursui;
+* **409**: pavadinimas jau užimtas arba trinamas resursas dar turi vaikinių įrašų;
+* **422**: JSON perskaitytas, bet reikšmės pažeidžia validacijos taisykles.

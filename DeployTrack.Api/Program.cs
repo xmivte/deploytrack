@@ -40,12 +40,13 @@ builder.Services.AddScoped<DeploymentService>();
 
 var app = builder.Build();
 
-// Create or update the database schema on startup, so a fresh clone only needs
-// "docker compose up" and "dotnet run".
+// Create or update the database schema and fill it with demo data on startup, so a
+// fresh clone only needs "docker compose up" and "dotnet run".
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
+    DbSeeder.Seed(db);
 }
 
 app.UseExceptionHandler();
