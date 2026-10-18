@@ -35,6 +35,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DeployTrack")));
 
 builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<EnvironmentService>();
+builder.Services.AddScoped<DeploymentService>();
 
 var app = builder.Build();
 

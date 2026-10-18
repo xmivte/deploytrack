@@ -48,6 +48,59 @@ public class ProjectService
         return ToResponse(project);
     }
 
+    public async Task<ProjectOverviewResponse> GetOverviewAsync(int id)
+    {
+        Project project = await FindProjectAsync(id);
+
+        List<ProjectEnvironment> environments = await _db.Environments
+            .Where(e => e.ProjectId == id)
+            .OrderBy(e => e.Id)
+            .ToListAsync();
+
+        string self = $"/api/projects/{id}";
+        var overview = new ProjectOverviewResponse
+        {
+            ProjectId = project.Id,
+            ProjectName = project.Name,
+            Links = new List<LinkDto>
+            {
+                new("self", $"{self}/overview", "GET"),
+                new("project", self, "GET"),
+                new("environments", $"{self}/environments", "GET")
+            }
+        };
+
+        // One query per environment. A project only has a handful of environments,
+        // so this stays fast and is easier to read than a single combined query.
+        foreach (ProjectEnvironment environment in environments)
+        {
+            Deployment? current = await _db.Deployments
+                .Where(d => d.EnvironmentId == environment.Id && d.Status == DeploymentStatus.Succeeded)
+                .OrderByDescending(d => d.DeployedAt)
+                .FirstOrDefaultAsync();
+
+            string environmentPath = $"{self}/environments/{environment.Id}";
+
+            overview.Environments.Add(new EnvironmentOverview
+            {
+                EnvironmentId = environment.Id,
+                Name = environment.Name,
+                Type = environment.Type,
+                RequiresApproval = environment.RequiresApproval,
+                CurrentVersion = current?.Version,
+                CurrentCommitSha = current?.CommitSha,
+                DeployedAt = current?.DeployedAt,
+                Links = new List<LinkDto>
+                {
+                    new("environment", environmentPath, "GET"),
+                    new("deployments", $"{environmentPath}/deployments", "GET")
+                }
+            });
+        }
+
+        return overview;
+    }
+
     public async Task<ProjectResponse> CreateAsync(ProjectRequest request)
     {
         string name = request.Name.Trim();

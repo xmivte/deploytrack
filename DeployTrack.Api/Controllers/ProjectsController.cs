@@ -41,6 +41,16 @@ public class ProjectsController : ControllerBase
         return Ok(project);
     }
 
+    [HttpGet("{id:int}/overview")]
+    [EndpointSummary("Project overview with the version running in each environment")]
+    [ProducesResponseType<ProjectOverviewResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemJson)]
+    public async Task<ActionResult<ProjectOverviewResponse>> GetOverview(int id)
+    {
+        ProjectOverviewResponse overview = await _projectService.GetOverviewAsync(id);
+        return Ok(overview);
+    }
+
     [HttpPost]
     [EndpointSummary("Create a project")]
     [ProducesResponseType<ProjectResponse>(StatusCodes.Status201Created)]
