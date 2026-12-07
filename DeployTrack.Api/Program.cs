@@ -2,9 +2,11 @@ using System.Text.Json.Serialization;
 using DeployTrack.Api.Data;
 using DeployTrack.Api.Errors;
 using DeployTrack.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,9 +36,56 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DeployTrack")));
 
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // Keep claim names exactly as written in the token ("sub", "role") instead of
+        // letting .NET rename them to long XML-style URIs.
+        options.MapInboundClaims = false;
+
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = TokenService.GetSigningKey(builder.Configuration),
+            ValidateLifetime = true,
+
+            // By default .NET accepts tokens up to 5 minutes after they expire.
+            ClockSkew = TimeSpan.Zero,
+
+            NameClaimType = "sub",
+            RoleClaimType = "role"
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            // Runs after the signature and expiry checks passed. A token whose id was put
+            // on the revoked list at logout is rejected here, which gives 401.
+            OnTokenValidated = async context =>
+            {
+                string? tokenId = context.Principal?.FindFirst("jti")?.Value;
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+
+                bool revoked = await db.RevokedAccessTokens.AnyAsync(r => r.Jti == tokenId);
+                if (revoked)
+                {
+                    context.Fail("The access token has been revoked.");
+                }
+            }
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<EnvironmentService>();
 builder.Services.AddScoped<DeploymentService>();
+builder.Services.AddScoped<TokenService>();
+builder.Services.AddScoped<AuthService>();
 
 var app = builder.Build();
 
@@ -65,6 +114,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+// Authentication reads the token and sets the user; authorization then checks
+// [Authorize] rules against that user. The order matters.
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

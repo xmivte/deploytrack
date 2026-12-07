@@ -23,7 +23,13 @@ public class ApiExceptionHandler : IExceptionHandler
         string title;
         string detail;
 
-        if (exception is NotFoundException)
+        if (exception is UnauthorizedException)
+        {
+            status = StatusCodes.Status401Unauthorized;
+            title = "Unauthorized";
+            detail = exception.Message;
+        }
+        else if (exception is NotFoundException)
         {
             status = StatusCodes.Status404NotFound;
             title = "Not Found";
