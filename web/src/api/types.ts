@@ -31,3 +31,62 @@ export interface PagedResponse<T> {
   totalPages: number
   _links: Link[]
 }
+
+export type EnvironmentType = 'Development' | 'Testing' | 'Staging' | 'Production'
+
+export const environmentTypes: EnvironmentType[] = ['Development', 'Testing', 'Staging', 'Production']
+
+export interface Project {
+  id: number
+  name: string
+  description: string | null
+  repositoryUrl: string | null
+  logoUrl: string | null
+  createdAt: string
+  _links: Link[]
+}
+
+// What the create and edit forms send. The API uses the same body for POST and PUT.
+export interface ProjectRequest {
+  name: string
+  description: string | null
+  repositoryUrl: string | null
+  logoUrl: string | null
+}
+
+export interface Environment {
+  id: number
+  projectId: number
+  name: string
+  type: EnvironmentType
+  url: string | null
+  region: string | null
+  color: string | null
+  requiresApproval: boolean
+  _links: Link[]
+}
+
+export interface EnvironmentRequest {
+  name: string
+  type: EnvironmentType
+  url: string | null
+  region: string | null
+  color: string | null
+  requiresApproval: boolean
+}
+
+export interface EnvironmentOverview {
+  environmentId: number
+  name: string
+  type: EnvironmentType
+  requiresApproval: boolean
+  currentVersion: string | null
+  currentCommitSha: string | null
+  deployedAt: string | null
+}
+
+export interface ProjectOverview {
+  projectId: number
+  projectName: string
+  environments: EnvironmentOverview[]
+}

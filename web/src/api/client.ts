@@ -128,3 +128,19 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   }
   return response.json()
 }
+
+// Turns the validation messages of a 422 into one message per field, for showing under
+// each input. Field names are the JSON names, for example "repositoryUrl".
+export function fieldMessages(error: ApiError): Record<string, string> {
+  const messages: Record<string, string> = {}
+  for (const [field, list] of Object.entries(error.fieldErrors ?? {})) {
+    messages[field] = list[0]
+  }
+  return messages
+}
+
+// Empty text inputs are sent as null, so optional fields are cleared instead of saved as "".
+export function emptyToNull(value: string): string | null {
+  const trimmed = value.trim()
+  return trimmed === '' ? null : trimmed
+}

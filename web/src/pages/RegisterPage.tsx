@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ApiError } from '../api/client'
+import { ApiError, fieldMessages } from '../api/client'
 import { useAuth } from '../auth/useAuth'
 import Field from '../components/Field'
 
@@ -32,12 +32,7 @@ export default function RegisterPage() {
       navigate('/projects', { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.status === 422) {
-        // Show the first message the API gave for each field under that field.
-        const messages: Record<string, string> = {}
-        for (const [field, list] of Object.entries(err.fieldErrors)) {
-          messages[field] = list[0]
-        }
-        setFieldErrors(messages)
+        setFieldErrors(fieldMessages(err))
       } else {
         setError(err instanceof ApiError ? err.message : 'Could not reach the server.')
       }

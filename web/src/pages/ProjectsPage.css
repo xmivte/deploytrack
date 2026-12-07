@@ -1,0 +1,106 @@
+.projects-search {
+  max-width: 340px;
+  margin-bottom: var(--space-5);
+}
+
+/* The search icon sits inside the input box. */
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-box svg {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--text-muted);
+}
+
+.search-box input {
+  width: 100%;
+  padding-left: 36px;
+}
+
+/* Three cards per row on desktop, two on tablets, one on phones. */
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: border-color 0.15s;
+}
+
+.project-card:hover {
+  border-color: var(--accent);
+}
+
+.project-card-top {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.project-card h2 a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.project-card h2 a:hover {
+  text-decoration: underline;
+}
+
+.project-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.project-logo-placeholder {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+/* Long addresses are cut with "..." instead of wrapping onto several lines. */
+.project-repo {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.project-card-top > div {
+  min-width: 0;
+}
+
+.project-description {
+  flex: 1;
+  font-size: 14px;
+}
+
+.project-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+@media (max-width: 1023px) {
+  .project-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+}

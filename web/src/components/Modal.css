@@ -1,0 +1,47 @@
+.modal {
+  width: min(480px, calc(100% - 32px));
+  margin: auto;
+  padding: var(--space-5);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.modal[open] {
+  animation: modal-fade 0.15s ease-out;
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 0.35);
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.modal-close {
+  display: flex;
+  padding: var(--space-1);
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* Buttons at the bottom right of a modal form. */
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
