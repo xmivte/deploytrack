@@ -86,6 +86,16 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+// The frontend runs on a different address than the API, so the browser only lets it call
+// the API if the API names that address here. Locally it is the Vite dev server; on Azure
+// the list is replaced through Cors__AllowedOrigins__0 and so on.
+string[] allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod());
+});
+
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<EnvironmentService>();
 builder.Services.AddScoped<DeploymentService>();
@@ -120,6 +130,8 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
+
+app.UseCors();
 
 // Authentication reads the token and sets the user; authorization then checks
 // [Authorize] rules against that user. The order matters.
