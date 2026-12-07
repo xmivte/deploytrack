@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="810" height="720" viewBox="0 0 810 720">
+<rect x="0" y="0" width="810" height="720" fill="#fff" stroke="none" stroke-width="1"/>
+<rect x="0" y="0" width="375" height="720" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="0" y="0" width="375" height="56" fill="#e6e6e6" stroke="none" stroke-width="1"/>
+<rect x="16" y="22" width="12" height="12" fill="#ccc" stroke="#888" stroke-width="1"/>
+<text x="36" y="33" font-family="Arial, sans-serif" font-size="15" fill="#333" font-weight="bold" text-anchor="start">DeployTrack</text>
+<text x="339" y="36" font-family="Arial, sans-serif" font-size="22" fill="#333" font-weight="normal" text-anchor="start">☰</text>
+<text x="16" y="96" font-family="Arial, sans-serif" font-size="20" fill="#333" font-weight="normal" text-anchor="start">Projects</text>
+<rect x="16" y="120" width="343" height="135" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="30" y="134" width="40" height="40" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<line x1="30" y1="134" x2="70" y2="174" stroke="#888"/>
+<line x1="70" y1="134" x2="30" y2="174" stroke="#888"/>
+<text x="82" y="158" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Project name 1</text>
+<text x="30" y="200" font-family="Arial, sans-serif" font-size="12" fill="#888" font-weight="normal" text-anchor="start">Short description</text>
+<rect x="16" y="270" width="343" height="135" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="30" y="284" width="40" height="40" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<line x1="30" y1="284" x2="70" y2="324" stroke="#888"/>
+<line x1="70" y1="284" x2="30" y2="324" stroke="#888"/>
+<text x="82" y="308" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Project name 2</text>
+<text x="30" y="350" font-family="Arial, sans-serif" font-size="12" fill="#888" font-weight="normal" text-anchor="start">Short description</text>
+<rect x="16" y="420" width="343" height="135" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="30" y="434" width="40" height="40" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<line x1="30" y1="434" x2="70" y2="474" stroke="#888"/>
+<line x1="70" y1="434" x2="30" y2="474" stroke="#888"/>
+<text x="82" y="458" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Project name 3</text>
+<text x="30" y="500" font-family="Arial, sans-serif" font-size="12" fill="#888" font-weight="normal" text-anchor="start">Short description</text>
+<rect x="0" y="670" width="375" height="50" fill="#555" stroke="none" stroke-width="1"/>
+<text x="16" y="700" font-family="Arial, sans-serif" font-size="11" fill="#fff" font-weight="normal" text-anchor="start">DeployTrack, KTU 2026</text>
+<rect x="435" y="0" width="375" height="720" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="435" y="0" width="375" height="56" fill="#e6e6e6" stroke="none" stroke-width="1"/>
+<rect x="451" y="22" width="12" height="12" fill="#ccc" stroke="#888" stroke-width="1"/>
+<text x="471" y="33" font-family="Arial, sans-serif" font-size="15" fill="#333" font-weight="bold" text-anchor="start">DeployTrack</text>
+<text x="774" y="36" font-family="Arial, sans-serif" font-size="22" fill="#333" font-weight="normal" text-anchor="start">×</text>
+<text x="451" y="96" font-family="Arial, sans-serif" font-size="20" fill="#333" font-weight="normal" text-anchor="start">Projects</text>
+<rect x="451" y="120" width="343" height="135" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="465" y="134" width="40" height="40" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<line x1="465" y1="134" x2="505" y2="174" stroke="#888"/>
+<line x1="505" y1="134" x2="465" y2="174" stroke="#888"/>
+<text x="517" y="158" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Project name 1</text>
+<text x="465" y="200" font-family="Arial, sans-serif" font-size="12" fill="#888" font-weight="normal" text-anchor="start">Short description</text>
+<rect x="451" y="270" width="343" height="135" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="465" y="284" width="40" height="40" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<line x1="465" y1="284" x2="505" y2="324" stroke="#888"/>
+<line x1="505" y1="284" x2="465" y2="324" stroke="#888"/>
+<text x="517" y="308" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Project name 2</text>
+<text x="465" y="350" font-family="Arial, sans-serif" font-size="12" fill="#888" font-weight="normal" text-anchor="start">Short description</text>
+<rect x="451" y="420" width="343" height="135" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="465" y="434" width="40" height="40" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<line x1="465" y1="434" x2="505" y2="474" stroke="#888"/>
+<line x1="505" y1="434" x2="465" y2="474" stroke="#888"/>
+<text x="517" y="458" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Project name 3</text>
+<text x="465" y="500" font-family="Arial, sans-serif" font-size="12" fill="#888" font-weight="normal" text-anchor="start">Short description</text>
+<rect x="435" y="670" width="375" height="50" fill="#555" stroke="none" stroke-width="1"/>
+<text x="451" y="700" font-family="Arial, sans-serif" font-size="11" fill="#fff" font-weight="normal" text-anchor="start">DeployTrack, KTU 2026</text>
+<rect x="435" y="56" width="375" height="146" fill="#f7f7f7" stroke="#333" stroke-width="1"/>
+<text x="455" y="92" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Projects</text>
+<line x1="435" y1="106" x2="810" y2="106" stroke="#ccc"/>
+<text x="455" y="136" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">jonas@deploytrack.test (Developer)</text>
+<line x1="435" y1="150" x2="810" y2="150" stroke="#ccc"/>
+<text x="455" y="180" font-family="Arial, sans-serif" font-size="14" fill="#333" font-weight="normal" text-anchor="start">Log out</text>
+<line x1="435" y1="194" x2="810" y2="194" stroke="#ccc"/>
+<text x="435" y="660" font-family="Arial, sans-serif" font-size="11" fill="#b05000" font-weight="normal" text-anchor="start"></text>
+<text x="0" y="14" font-family="Arial, sans-serif" font-size="11" fill="#b05000" font-weight="normal" text-anchor="start"></text>
+<text x="187.5" y="660" font-family="Arial, sans-serif" font-size="1" fill="#333" font-weight="normal" text-anchor="start"></text>
+</svg>
