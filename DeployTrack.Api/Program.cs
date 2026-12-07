@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using DeployTrack.Api.Data;
 using DeployTrack.Api.Errors;
+using DeployTrack.Api.OpenApi;
 using DeployTrack.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -31,7 +32,11 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer<BearerSecurityTransformer>();
+    options.AddOperationTransformer<BearerSecurityTransformer>();
+});
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DeployTrack")));

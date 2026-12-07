@@ -88,7 +88,8 @@ Kūrėjas galės:
 4. Užregistruoti diegimą į aplinką, kuriai patvirtinimo nereikia.
 5. Pateikti diegimą patvirtinti, kai aplinkai patvirtinimo reikia.
 6. Redaguoti ir šalinti tik savo sukurtus, dar neįvykdytus diegimus.
-7. Peržiūrėti projekto apžvalgą su kiekvienoje aplinkoje veikiančiomis versijomis.
+7. Pažymėti savo patvirtintą diegimą kaip sėkmingą arba nepavykusį.
+8. Peržiūrėti projekto apžvalgą su kiekvienoje aplinkoje veikiančiomis versijomis.
 
 Išleidimų vadovas galės visa tai, ką kūrėjas, ir papildomai:
 
@@ -131,17 +132,38 @@ JSON formatą. API su PostgreSQL duomenų baze bendrauja per Entity Framework Co
 
 Reikia .NET 10 SDK ir Docker Desktop.
 
+JWT žetonai pasirašomi slaptu raktu, kuris nelaikomas repozitorijoje. Lokaliai jis vieną
+kartą įrašomas į .NET user-secrets (raktas turi būti bent 32 simbolių):
+
+```bash
+dotnet user-secrets set Jwt:Key "<ilga atsitiktinė eilutė>" --project DeployTrack.Api
+```
+
+Debesyje tas pats raktas nustatomas aplinkos kintamuoju `Jwt__Key`.
+
 ```bash
 docker compose up -d
 dotnet run --project DeployTrack.Api
 ```
 
 Pirmą kartą paleidus API pati sukuria duomenų bazės lenteles ir užpildo jas
-demonstraciniais duomenimis: 5 projektais, 14 aplinkų ir 48 diegimais.
+demonstraciniais duomenimis: 4 naudotojais, 5 projektais, 14 aplinkų ir 48 diegimais.
+
+| Naudotojas | Rolė |
+|------------|------|
+| admin@deploytrack.test | Admin |
+| manager@deploytrack.test | ReleaseManager |
+| jonas@deploytrack.test | Developer |
+| egle@deploytrack.test | Developer |
+
+Visų demonstracinių naudotojų slaptažodis nurodytas `appsettings.json` nustatyme
+`DemoUsers:Password`. Debesyje jis pakeičiamas aplinkos kintamuoju `DemoUsers__Password`.
 
 * API: http://localhost:5233/api/projects
 * OpenAPI specifikacija: http://localhost:5233/openapi/v1.json
-* Specifikacijos peržiūra ir užklausų bandymas naršyklėje: http://localhost:5233/scalar
+* Specifikacijos peržiūra ir užklausų bandymas naršyklėje: http://localhost:5233/scalar.
+  Apsaugotiems prieigos taškams į Authentication lauką įklijuojamas `accessToken` iš
+  `POST /api/auth/login` atsakymo.
 
 Norint grąžinti pradinius duomenis, duomenų bazę reikia ištrinti ir API paleisti iš naujo:
 
@@ -154,38 +176,76 @@ dotnet run --project DeployTrack.Api
 ### Postman
 
 `postman/DeployTrack.postman_collection.json` importuojamas į Postman ir paleidžiamas per
-Collection Runner. Rinkinį sudaro trys aplankai:
+Collection Runner. Užklausos pagal nutylėjimą siunčia administratoriaus žetoną, o kitų
+rolių patikrinimuose žetonas nurodomas pačioje užklausoje. Rinkinį sudaro šeši aplankai:
 
+0. **Login as demo users.** Prisijungia kiekvienu demonstraciniu naudotoju ir išsaugo jų
+   žetonus rinkinio kintamuosiuose.
 1. **All 15 methods.** Sukuria projektą, aplinką ir diegimą, iškviečia visus 15 metodų ir
    sukurtus įrašus ištrina, todėl rinkinį galima leisti pakartotinai.
 2. **Composite resource.** Projekto apžvalga.
 3. **Error cases.** 400, 404, 409 ir 422 atsakymai.
+4. **Authentication.** Registracija, prisijungimas, žetono atnaujinimas, pakartotinai
+   panaudoto refresh žetono atmetimas, atsijungimas ir 401 atsakymai.
+5. **Roles and deployment workflow.** 403 atsakymai kitoms rolėms ir svetimiems diegimams,
+   diegimo patvirtinimas, atmetimas, atšaukimas ir užbaigimas, 409 netinkamai būsenai.
 
 ## 5. API
 
-| Metodas | Kelias | Sėkmės atsakymas |
-|---------|--------|------------------|
-| GET | `/api/projects?search=&page=&pageSize=` | 200 |
-| GET | `/api/projects/{id}` | 200 |
-| POST | `/api/projects` | 201 |
-| PUT | `/api/projects/{id}` | 200 |
-| DELETE | `/api/projects/{id}` | 204 |
-| GET | `/api/projects/{projectId}/environments?type=&requiresApproval=&page=&pageSize=` | 200 |
-| GET | `/api/projects/{projectId}/environments/{id}` | 200 |
-| POST | `/api/projects/{projectId}/environments` | 201 |
-| PUT | `/api/projects/{projectId}/environments/{id}` | 200 |
-| DELETE | `/api/projects/{projectId}/environments/{id}` | 204 |
-| GET | `/api/projects/{projectId}/environments/{environmentId}/deployments?status=&from=&to=&page=&pageSize=` | 200 |
-| GET | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | 200 |
-| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments` | 201 |
-| PUT | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | 200 |
-| DELETE | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | 204 |
-| GET | `/api/projects/{id}/overview` | 200 |
+Visiems prieigos taškams, išskyrus registraciją, prisijungimą ir žetono atnaujinimą,
+reikia `Authorization: Bearer <accessToken>` antraštės.
+
+| Metodas | Kelias | Kas gali | Sėkmės atsakymas |
+|---------|--------|----------|------------------|
+| POST | `/api/auth/register` | visi | 201 |
+| POST | `/api/auth/login` | visi | 200 |
+| POST | `/api/auth/refresh` | visi | 200 |
+| POST | `/api/auth/logout` | prisijungęs | 204 |
+| GET | `/api/auth/me` | prisijungęs | 200 |
+| GET | `/api/projects?search=&page=&pageSize=` | prisijungęs | 200 |
+| GET | `/api/projects/{id}` | prisijungęs | 200 |
+| POST | `/api/projects` | Admin | 201 |
+| PUT | `/api/projects/{id}` | Admin | 200 |
+| DELETE | `/api/projects/{id}` | Admin | 204 |
+| GET | `/api/projects/{projectId}/environments?type=&requiresApproval=&page=&pageSize=` | prisijungęs | 200 |
+| GET | `/api/projects/{projectId}/environments/{id}` | prisijungęs | 200 |
+| POST | `/api/projects/{projectId}/environments` | Admin | 201 |
+| PUT | `/api/projects/{projectId}/environments/{id}` | Admin | 200 |
+| DELETE | `/api/projects/{projectId}/environments/{id}` | Admin | 204 |
+| GET | `/api/projects/{projectId}/environments/{environmentId}/deployments?status=&from=&to=&page=&pageSize=` | prisijungęs | 200 |
+| GET | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | prisijungęs | 200 |
+| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments` | prisijungęs | 201 |
+| PUT | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | autorius iki įvykdymo, Admin | 200 |
+| DELETE | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}` | autorius iki įvykdymo, Admin | 204 |
+| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}/approve` | ReleaseManager, Admin | 200 |
+| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}/reject` | ReleaseManager, Admin | 200 |
+| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}/cancel` | ReleaseManager, Admin | 200 |
+| POST | `/api/projects/{projectId}/environments/{environmentId}/deployments/{id}/complete` | autorius, Admin | 200 |
+| GET | `/api/projects/{id}/overview` | prisijungęs | 200 |
+| GET | `/api/users` | Admin | 200 |
+| PUT | `/api/users/{id}/role` | Admin | 200 |
+
+Diegimo būseną nustato serveris. Naujas diegimas į apsaugotą aplinką gauna būseną
+`PendingApproval`, į kitas aplinkas `Approved`. Toliau būsena keičiasi tik veiksmais:
+
+| Veiksmas | Iš būsenos | Į būseną |
+|----------|------------|----------|
+| approve | PendingApproval | Approved |
+| reject | PendingApproval | Rejected |
+| cancel | PendingApproval, Approved | Cancelled |
+| complete `{ "result": "Succeeded" \| "Failed" }` | Approved, InProgress | Succeeded, Failed |
+
+Diegimo `_links` sąraše pateikiami tik tie veiksmai, kuriuos prisijungęs naudotojas gali
+atlikti su tuo diegimu dabartinėje būsenoje.
 
 Klaidos grąžinamos `application/problem+json` formatu (RFC 9457):
 
 * **400**: užklausos nepavyksta perskaityti (sugadintas JSON, netinkamas reikšmės tipas,
   neteisingi užklausos parametrai);
+* **401**: žetono nėra, jis netinkamas, pasibaigęs arba atšauktas atsijungus;
+  neteisingas el. paštas ar slaptažodis;
+* **403**: naudotojo rolė neleidžia atlikti veiksmo arba diegimas priklauso kitam naudotojui;
 * **404**: resursas nerastas arba nepriklauso nurodytam tėviniam resursui;
-* **409**: pavadinimas jau užimtas arba trinamas resursas dar turi vaikinių įrašų;
+* **409**: pavadinimas jau užimtas, trinamas resursas dar turi vaikinių įrašų, diegimo
+  būsena neleidžia veiksmo arba administratorius bando keisti savo rolę;
 * **422**: JSON perskaitytas, bet reikšmės pažeidžia validacijos taisykles.
