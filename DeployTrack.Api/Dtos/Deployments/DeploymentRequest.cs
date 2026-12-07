@@ -1,8 +1,9 @@
 using System.ComponentModel.DataAnnotations;
-using DeployTrack.Api.Models;
 
 namespace DeployTrack.Api.Dtos.Deployments;
 
+// The status is not part of the request. It is set by the server and changed only through
+// the approve, reject, cancel and complete actions, each guarded by a role.
 public class DeploymentRequest
 {
     // Accepts 1.2.3 and v1.2.3, optionally followed by a suffix such as -beta or -rc.1.
@@ -15,10 +16,6 @@ public class DeploymentRequest
     [Required]
     [RegularExpression("^[0-9a-fA-F]{7,40}$", ErrorMessage = "Commit SHA must be 7 to 40 hexadecimal characters.")]
     public string CommitSha { get; set; } = string.Empty;
-
-    // Optional. On create the service picks a default from the environment, and on update
-    // a missing status keeps the current one.
-    public DeploymentStatus? Status { get; set; }
 
     [StringLength(2000)]
     public string? ReleaseNotes { get; set; }

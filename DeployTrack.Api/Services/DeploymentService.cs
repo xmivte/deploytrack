@@ -1,3 +1,4 @@
+using DeployTrack.Api.Auth;
 using DeployTrack.Api.Data;
 using DeployTrack.Api.Dtos;
 using DeployTrack.Api.Dtos.Deployments;
@@ -17,7 +18,7 @@ public class DeploymentService
     }
 
     public async Task<PagedResponse<DeploymentResponse>> GetAllAsync(int projectId, int environmentId,
-        DeploymentQuery query)
+        DeploymentQuery query, CurrentUser user)
     {
         await FindEnvironmentAsync(projectId, environmentId);
 
@@ -55,80 +56,183 @@ public class DeploymentService
             .ToListAsync();
 
         List<DeploymentResponse> items = pageItems
-            .Select(deployment => ToResponse(deployment, projectId))
+            .Select(deployment => ToResponse(deployment, projectId, user))
             .ToList();
 
         return PagedResponse<DeploymentResponse>.Create(items, query.Page, query.PageSize, totalCount,
             $"/api/projects/{projectId}/environments/{environmentId}/deployments", filterQuery);
     }
 
-    public async Task<DeploymentResponse> GetByIdAsync(int projectId, int environmentId, int id)
+    public async Task<DeploymentResponse> GetByIdAsync(int projectId, int environmentId, int id, CurrentUser user)
     {
         Deployment deployment = await FindDeploymentAsync(projectId, environmentId, id);
-        return ToResponse(deployment, projectId);
+        return ToResponse(deployment, projectId, user);
     }
 
-    public async Task<DeploymentResponse> CreateAsync(int projectId, int environmentId, DeploymentRequest request)
+    public async Task<DeploymentResponse> CreateAsync(int projectId, int environmentId, DeploymentRequest request,
+        CurrentUser user)
     {
         ProjectEnvironment environment = await FindEnvironmentAsync(projectId, environmentId);
-
-        // Without an explicit status, a protected environment starts the deployment as
-        // waiting for approval, and any other environment approves it straight away.
-        DeploymentStatus status;
-        if (request.Status != null)
-        {
-            status = request.Status.Value;
-        }
-        else if (environment.RequiresApproval)
-        {
-            status = DeploymentStatus.PendingApproval;
-        }
-        else
-        {
-            status = DeploymentStatus.Approved;
-        }
 
         var deployment = new Deployment
         {
             EnvironmentId = environmentId,
             Version = request.Version,
             CommitSha = request.CommitSha.ToLower(),
-            Status = status,
+            Status = StartingStatus(environment),
             ReleaseNotes = request.ReleaseNotes,
-            DeployedAt = DateTime.UtcNow
+            DeployedAt = DateTime.UtcNow,
+            CreatedByUserId = user.Id
         };
 
         _db.Deployments.Add(deployment);
         await _db.SaveChangesAsync();
 
-        return ToResponse(deployment, projectId);
+        return ToResponse(deployment, projectId, user);
     }
 
     public async Task<DeploymentResponse> UpdateAsync(int projectId, int environmentId, int id,
-        DeploymentRequest request)
+        DeploymentRequest request, CurrentUser user)
     {
         Deployment deployment = await FindDeploymentAsync(projectId, environmentId, id);
+        EnsureCanModify(deployment, user);
 
         deployment.Version = request.Version;
         deployment.CommitSha = request.CommitSha.ToLower();
         deployment.ReleaseNotes = request.ReleaseNotes;
 
-        if (request.Status != null)
+        // A changed version or commit is a different release, so an earlier approval no
+        // longer applies and the deployment goes back to its starting status. A deployment
+        // that already ran (only an admin gets this far) keeps its result.
+        if (IsNotStarted(deployment.Status))
         {
-            deployment.Status = request.Status.Value;
+            deployment.Status = StartingStatus(deployment.Environment);
         }
 
         await _db.SaveChangesAsync();
 
-        return ToResponse(deployment, projectId);
+        return ToResponse(deployment, projectId, user);
     }
 
-    public async Task DeleteAsync(int projectId, int environmentId, int id)
+    public async Task DeleteAsync(int projectId, int environmentId, int id, CurrentUser user)
     {
         Deployment deployment = await FindDeploymentAsync(projectId, environmentId, id);
+        EnsureCanModify(deployment, user);
 
         _db.Deployments.Remove(deployment);
         await _db.SaveChangesAsync();
+    }
+
+    // The role check for approve, reject and cancel is done by [Authorize] on the controller,
+    // so these only check that the deployment is in a state the action makes sense for.
+    public Task<DeploymentResponse> ApproveAsync(int projectId, int environmentId, int id, CurrentUser user)
+    {
+        return ChangeStatusAsync(projectId, environmentId, id, user, DeploymentStatus.Approved,
+            DeploymentStatus.PendingApproval);
+    }
+
+    public Task<DeploymentResponse> RejectAsync(int projectId, int environmentId, int id, CurrentUser user)
+    {
+        return ChangeStatusAsync(projectId, environmentId, id, user, DeploymentStatus.Rejected,
+            DeploymentStatus.PendingApproval);
+    }
+
+    public Task<DeploymentResponse> CancelAsync(int projectId, int environmentId, int id, CurrentUser user)
+    {
+        return ChangeStatusAsync(projectId, environmentId, id, user, DeploymentStatus.Cancelled,
+            DeploymentStatus.PendingApproval, DeploymentStatus.Approved);
+    }
+
+    // Reporting the result is up to whoever ran the deployment, so the author or an admin.
+    public async Task<DeploymentResponse> CompleteAsync(int projectId, int environmentId, int id,
+        CompleteDeploymentRequest request, CurrentUser user)
+    {
+        Deployment deployment = await FindDeploymentAsync(projectId, environmentId, id);
+
+        if (!IsAuthorOrAdmin(deployment, user))
+        {
+            throw new ForbiddenException("Only the author of the deployment or an admin can report its result.");
+        }
+
+        DeploymentStatus newStatus = DeploymentStatus.Failed;
+        if (request.Result == DeploymentResult.Succeeded)
+        {
+            newStatus = DeploymentStatus.Succeeded;
+        }
+
+        MoveToStatus(deployment, newStatus, DeploymentStatus.Approved, DeploymentStatus.InProgress);
+        await _db.SaveChangesAsync();
+
+        return ToResponse(deployment, projectId, user);
+    }
+
+    private async Task<DeploymentResponse> ChangeStatusAsync(int projectId, int environmentId, int id,
+        CurrentUser user, DeploymentStatus newStatus, params DeploymentStatus[] allowedFrom)
+    {
+        Deployment deployment = await FindDeploymentAsync(projectId, environmentId, id);
+
+        MoveToStatus(deployment, newStatus, allowedFrom);
+        await _db.SaveChangesAsync();
+
+        return ToResponse(deployment, projectId, user);
+    }
+
+    // The status may only move forward along the allowed paths. Anything else, such as
+    // approving a deployment that already failed, is a clash with its current state: 409.
+    private static void MoveToStatus(Deployment deployment, DeploymentStatus newStatus,
+        params DeploymentStatus[] allowedFrom)
+    {
+        if (!allowedFrom.Contains(deployment.Status))
+        {
+            throw new ConflictException(
+                $"A deployment with status {deployment.Status} cannot be changed to {newStatus}.");
+        }
+
+        deployment.Status = newStatus;
+    }
+
+    // Admins may change any deployment. Everyone else may change only their own, and only
+    // while it has not started. The two cases give different codes: someone else's
+    // deployment is 403, your own one that already ran is 409.
+    private static void EnsureCanModify(Deployment deployment, CurrentUser user)
+    {
+        if (user.IsAdmin)
+        {
+            return;
+        }
+
+        if (deployment.CreatedByUserId != user.Id)
+        {
+            throw new ForbiddenException("You can only change deployments you registered.");
+        }
+
+        if (!IsNotStarted(deployment.Status))
+        {
+            throw new ConflictException(
+                $"A deployment with status {deployment.Status} can no longer be changed.");
+        }
+    }
+
+    private static bool IsAuthorOrAdmin(Deployment deployment, CurrentUser user)
+    {
+        return user.IsAdmin || deployment.CreatedByUserId == user.Id;
+    }
+
+    private static bool IsNotStarted(DeploymentStatus status)
+    {
+        return status == DeploymentStatus.PendingApproval || status == DeploymentStatus.Approved;
+    }
+
+    // A protected environment starts the deployment as waiting for approval, and any
+    // other environment approves it straight away.
+    private static DeploymentStatus StartingStatus(ProjectEnvironment environment)
+    {
+        if (environment.RequiresApproval)
+        {
+            return DeploymentStatus.PendingApproval;
+        }
+
+        return DeploymentStatus.Approved;
     }
 
     // Checks the whole chain: the project must exist and the environment must belong to it.
@@ -155,7 +259,9 @@ public class DeploymentService
     {
         await FindEnvironmentAsync(projectId, environmentId);
 
+        // The environment is loaded too, because an update needs its RequiresApproval flag.
         Deployment? deployment = await _db.Deployments
+            .Include(d => d.Environment)
             .FirstOrDefaultAsync(d => d.Id == id && d.EnvironmentId == environmentId);
 
         if (deployment == null)
@@ -166,11 +272,45 @@ public class DeploymentService
         return deployment;
     }
 
-    private static DeploymentResponse ToResponse(Deployment deployment, int projectId)
+    // The links list only what this user can do with this deployment right now, so a
+    // client can show or hide its buttons without knowing the rules itself.
+    private static DeploymentResponse ToResponse(Deployment deployment, int projectId, CurrentUser user)
     {
         string project = $"/api/projects/{projectId}";
         string environment = $"{project}/environments/{deployment.EnvironmentId}";
         string self = $"{environment}/deployments/{deployment.Id}";
+
+        var links = new List<LinkDto>
+        {
+            new("self", self, "GET"),
+            new("environment", environment, "GET"),
+            new("project", project, "GET")
+        };
+
+        bool isOwnAndNotStarted = deployment.CreatedByUserId == user.Id && IsNotStarted(deployment.Status);
+        if (user.IsAdmin || isOwnAndNotStarted)
+        {
+            links.Add(new("update", self, "PUT"));
+            links.Add(new("delete", self, "DELETE"));
+        }
+
+        if (user.IsManagerOrAdmin && deployment.Status == DeploymentStatus.PendingApproval)
+        {
+            links.Add(new("approve", $"{self}/approve", "POST"));
+            links.Add(new("reject", $"{self}/reject", "POST"));
+        }
+
+        if (user.IsManagerOrAdmin && IsNotStarted(deployment.Status))
+        {
+            links.Add(new("cancel", $"{self}/cancel", "POST"));
+        }
+
+        bool canFinish = deployment.Status == DeploymentStatus.Approved
+            || deployment.Status == DeploymentStatus.InProgress;
+        if (canFinish && IsAuthorOrAdmin(deployment, user))
+        {
+            links.Add(new("complete", $"{self}/complete", "POST"));
+        }
 
         return new DeploymentResponse
         {
@@ -183,14 +323,7 @@ public class DeploymentService
             ReleaseNotes = deployment.ReleaseNotes,
             DeployedAt = deployment.DeployedAt,
             CreatedByUserId = deployment.CreatedByUserId,
-            Links = new List<LinkDto>
-            {
-                new("self", self, "GET"),
-                new("environment", environment, "GET"),
-                new("project", project, "GET"),
-                new("update", self, "PUT"),
-                new("delete", self, "DELETE")
-            }
+            Links = links
         };
     }
 }

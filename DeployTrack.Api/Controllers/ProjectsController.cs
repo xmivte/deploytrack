@@ -1,15 +1,20 @@
+using DeployTrack.Api.Auth;
 using DeployTrack.Api.Dtos;
 using DeployTrack.Api.Dtos.Projects;
 using DeployTrack.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeployTrack.Api.Controllers;
 
 // The controller only deals with HTTP: it reads the request, calls the service and picks
 // the status code. Missing projects and name clashes are thrown as exceptions by the
-// service and turned into 404 and 409 by ApiExceptionHandler.
+// service and turned into 404 and 409 by ApiExceptionHandler. Everyone logged in can read;
+// only an admin can create, change or delete projects.
 [ApiController]
+[Authorize]
 [Route("api/projects")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemJson)]
 public class ProjectsController : ControllerBase
 {
     private const string ProblemJson = "application/problem+json";
@@ -52,6 +57,8 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemJson)]
     [EndpointSummary("Create a project")]
     [ProducesResponseType<ProjectResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
@@ -66,6 +73,8 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemJson)]
     [EndpointSummary("Replace a project")]
     [ProducesResponseType<ProjectResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
@@ -79,6 +88,8 @@ public class ProjectsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemJson)]
     [EndpointSummary("Delete a project")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemJson)]

@@ -1,12 +1,16 @@
+using DeployTrack.Api.Auth;
 using DeployTrack.Api.Dtos;
 using DeployTrack.Api.Dtos.Environments;
 using DeployTrack.Api.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DeployTrack.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/projects/{projectId:int}/environments")]
+[ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemJson)]
 public class EnvironmentsController : ControllerBase
 {
     private const string ProblemJson = "application/problem+json";
@@ -41,6 +45,8 @@ public class EnvironmentsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemJson)]
     [EndpointSummary("Create an environment")]
     [ProducesResponseType<EnvironmentResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
@@ -54,6 +60,8 @@ public class EnvironmentsController : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemJson)]
     [EndpointSummary("Replace an environment")]
     [ProducesResponseType<EnvironmentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
@@ -67,6 +75,8 @@ public class EnvironmentsController : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = Roles.Admin)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden, ProblemJson)]
     [EndpointSummary("Delete an environment")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, ProblemJson)]

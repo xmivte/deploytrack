@@ -29,6 +29,12 @@ public class ApiExceptionHandler : IExceptionHandler
             title = "Unauthorized";
             detail = exception.Message;
         }
+        else if (exception is ForbiddenException)
+        {
+            status = StatusCodes.Status403Forbidden;
+            title = "Forbidden";
+            detail = exception.Message;
+        }
         else if (exception is NotFoundException)
         {
             status = StatusCodes.Status404NotFound;

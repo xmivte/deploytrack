@@ -86,6 +86,7 @@ builder.Services.AddScoped<EnvironmentService>();
 builder.Services.AddScoped<DeploymentService>();
 builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UserService>();
 
 var app = builder.Build();
 
