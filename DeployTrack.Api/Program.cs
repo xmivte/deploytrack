@@ -46,7 +46,12 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     db.Database.Migrate();
-    DbSeeder.Seed(db);
+
+    // Password for the seeded demo users. The local value lives in appsettings.json;
+    // a deployed copy sets its own through the DemoUsers__Password environment variable.
+    string demoPassword = builder.Configuration["DemoUsers:Password"]
+        ?? throw new InvalidOperationException("DemoUsers:Password is not configured.");
+    DbSeeder.Seed(db, demoPassword);
 }
 
 app.UseExceptionHandler();

@@ -12,6 +12,9 @@ public class AppDbContext : DbContext
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectEnvironment> Environments => Set<ProjectEnvironment>();
     public DbSet<Deployment> Deployments => Set<Deployment>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<RevokedAccessToken> RevokedAccessTokens => Set<RevokedAccessToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,6 +59,37 @@ public class AppDbContext : DbContext
                 .WithMany(e => e.Deployments)
                 .HasForeignKey(d => d.EnvironmentId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            deployment.HasOne(d => d.CreatedByUser)
+                .WithMany()
+                .HasForeignKey(d => d.CreatedByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.Property(u => u.Email).HasMaxLength(254).IsRequired();
+            user.Property(u => u.PasswordHash).IsRequired();
+            user.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
+            user.HasIndex(u => u.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<RefreshToken>(token =>
+        {
+            token.Property(t => t.TokenHash).HasMaxLength(64).IsRequired();
+            token.HasIndex(t => t.TokenHash).IsUnique();
+
+            // Deleting a user also deletes their refresh tokens.
+            token.HasOne(t => t.User)
+                .WithMany()
+                .HasForeignKey(t => t.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RevokedAccessToken>(revoked =>
+        {
+            revoked.Property(r => r.Jti).HasMaxLength(64).IsRequired();
+            revoked.HasIndex(r => r.Jti).IsUnique();
         });
     }
 }

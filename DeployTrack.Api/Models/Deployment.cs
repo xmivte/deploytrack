@@ -10,5 +10,10 @@ public class Deployment
     public string? ReleaseNotes { get; set; }
     public DateTime DeployedAt { get; set; }
 
+    // Who registered the deployment. Nullable because deployments created before
+    // users existed have no author.
+    public int? CreatedByUserId { get; set; }
+
     public ProjectEnvironment Environment { get; set; } = null!;
+    public User? CreatedByUser { get; set; }
 }

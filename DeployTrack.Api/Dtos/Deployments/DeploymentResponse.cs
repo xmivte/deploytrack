@@ -13,6 +13,7 @@ public class DeploymentResponse
     public DeploymentStatus Status { get; set; }
     public string? ReleaseNotes { get; set; }
     public DateTime DeployedAt { get; set; }
+    public int? CreatedByUserId { get; set; }
 
     [JsonPropertyName("_links")]
     public List<LinkDto> Links { get; set; } = new();

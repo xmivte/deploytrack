@@ -182,6 +182,7 @@ public class DeploymentService
             Status = deployment.Status,
             ReleaseNotes = deployment.ReleaseNotes,
             DeployedAt = deployment.DeployedAt,
+            CreatedByUserId = deployment.CreatedByUserId,
             Links = new List<LinkDto>
             {
                 new("self", self, "GET"),

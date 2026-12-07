@@ -1,28 +1,79 @@
 using System.Globalization;
 using DeployTrack.Api.Models;
+using Microsoft.AspNetCore.Identity;
 
 namespace DeployTrack.Api.Data;
 
-// Fills an empty database with demo data: 5 projects, 14 environments and 48 deployments.
-// It runs on every startup but does nothing once any project exists, so data created
-// during a demo is kept. To start over, drop the database and run the API again.
+// Fills an empty database with demo data: 4 users, 5 projects, 14 environments and
+// 48 deployments. It runs on every startup, but each part is skipped once its table has
+// rows, so data created during a demo is kept. To start over, drop the database and run
+// the API again.
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db)
+    public static void Seed(AppDbContext db, string demoPassword)
     {
+        if (!db.Users.Any())
+        {
+            var passwordHasher = new PasswordHasher<User>();
+
+            db.Users.AddRange(
+                NewUser("admin@deploytrack.test", UserRole.Admin, demoPassword, passwordHasher),
+                NewUser("manager@deploytrack.test", UserRole.ReleaseManager, demoPassword, passwordHasher),
+                NewUser("jonas@deploytrack.test", UserRole.Developer, demoPassword, passwordHasher),
+                NewUser("egle@deploytrack.test", UserRole.Developer, demoPassword, passwordHasher));
+
+            db.SaveChanges();
+        }
+
         if (db.Projects.Any())
         {
             return;
         }
 
-        db.Projects.AddRange(
+        List<Project> projects = new()
+        {
             PaymentsService(),
             CustomerPortal(),
             InventoryApi(),
             NotificationHub(),
-            AnalyticsPipeline());
+            AnalyticsPipeline()
+        };
 
+        // Spread the deployments between the two developers, so that the "only your own
+        // deployments" rule can be shown with real data.
+        List<User> developers = db.Users
+            .Where(u => u.Role == UserRole.Developer)
+            .OrderBy(u => u.Id)
+            .ToList();
+
+        int counter = 0;
+        foreach (Project project in projects)
+        {
+            foreach (ProjectEnvironment environment in project.Environments)
+            {
+                foreach (Deployment deployment in environment.Deployments)
+                {
+                    deployment.CreatedByUser = developers[counter % developers.Count];
+                    counter++;
+                }
+            }
+        }
+
+        db.Projects.AddRange(projects);
         db.SaveChanges();
+    }
+
+    private static User NewUser(string email, UserRole role, string password, PasswordHasher<User> passwordHasher)
+    {
+        var user = new User
+        {
+            Email = email,
+            Role = role,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        user.PasswordHash = passwordHasher.HashPassword(user, password);
+        return user;
     }
 
     private static Project PaymentsService()
