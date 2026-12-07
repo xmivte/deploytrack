@@ -1,0 +1,116 @@
+/* The mobile menu panel is positioned against the header. */
+.header {
+  position: relative;
+  background: var(--header-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.header-bar {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  gap: var(--space-4);
+}
+
+.header-logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  font-size: 18px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: var(--space-4);
+}
+
+/* Header links look like tabs: no underline, a coloured line under the current page. */
+.header-link {
+  padding: 18px 0;
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.15s;
+}
+
+.header-link:hover,
+.header-link.active {
+  border-bottom-color: var(--accent);
+}
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.header-toggle {
+  display: none;
+  margin-left: auto;
+  padding: var(--space-1);
+  background: none;
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+}
+
+/* Below 768px the menu becomes a hamburger: the links move into a panel under the bar. */
+@media (max-width: 767px) {
+  .header-toggle {
+    display: block;
+  }
+
+  .header-nav {
+    display: none;
+    position: absolute;
+    top: 60px;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    background: var(--header-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-nav.open {
+    display: flex;
+    animation: slide-down 0.15s ease-out;
+  }
+
+  .header-link {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-link:hover,
+  .header-link.active {
+    border-bottom-color: var(--border);
+    background: var(--surface);
+  }
+
+  .header-account {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin-left: 0;
+  }
+
+  .header-account .button {
+    margin: var(--space-3) var(--space-4);
+  }
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}

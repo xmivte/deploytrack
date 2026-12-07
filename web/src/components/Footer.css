@@ -1,0 +1,41 @@
+.footer {
+  background: var(--footer-bg);
+  color: var(--footer-text);
+  font-size: 13px;
+}
+
+.footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.footer-links {
+  display: flex;
+  gap: var(--space-5);
+  list-style: none;
+}
+
+/* Footer links are light and only underlined on hover. */
+.footer-links a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--footer-text);
+  text-decoration: none;
+}
+
+.footer-links a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .footer-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

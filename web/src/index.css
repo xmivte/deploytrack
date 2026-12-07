@@ -1,0 +1,122 @@
+/* One small palette shared by the whole app. Colours are flat: no gradients or shadows. */
+:root {
+  --text: #1f2328;
+  --text-muted: #5f6670;
+  --bg: #ffffff;
+  --surface: #f4f5f7;
+  --border: #d0d4d9;
+  --accent: #1f5f8b;
+  --accent-hover: #174a6c;
+  --danger: #b3261e;
+
+  --header-bg: #eef1f4;
+  --footer-bg: #2b3138;
+  --footer-text: #c9ced4;
+
+  /* Spacing steps. Every margin and gap uses one of these, so elements line up. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius: 3px;
+
+  font-family: 'Inter', sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Images never grow wider than the box they are in. */
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+h1 {
+  font-size: 26px;
+  font-weight: 400;
+}
+
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 13px;
+}
+
+/* Content links are accent coloured and underlined, unlike header and footer links. */
+.content a:not(.button) {
+  color: var(--accent);
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Centres the page and keeps the same side margins in header, content and footer. */
+.container {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding-left: var(--space-5);
+  padding-right: var(--space-5);
+}
+
+.content {
+  flex: 1;
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-7);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 7px var(--space-4);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.button:hover {
+  background: var(--surface);
+}
+
+.button-primary {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.button-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}

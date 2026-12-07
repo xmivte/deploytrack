@@ -1,0 +1,47 @@
+/* Two columns on desktop: text and picture. One column below 768px. */
+.landing-intro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: var(--space-6);
+  margin-bottom: var(--space-7);
+}
+
+.landing-intro h1 {
+  font-size: 32px;
+  margin-bottom: var(--space-3);
+}
+
+.landing-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.landing-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+}
+
+.landing-feature {
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.landing-feature-icon {
+  color: var(--accent);
+  margin-bottom: var(--space-3);
+}
+
+.landing-feature h2 {
+  margin-bottom: var(--space-1);
+}
+
+@media (max-width: 767px) {
+  .landing-intro,
+  .landing-features {
+    grid-template-columns: 1fr;
+  }
+}

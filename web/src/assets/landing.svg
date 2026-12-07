@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320" font-family="Arial, sans-serif">
+  <rect width="560" height="320" fill="#f4f5f7"/>
+  <g font-size="13" fill="#1f2328">
+    <rect x="24" y="40" width="160" height="120" fill="#fff" stroke="#d0d4d9"/>
+    <rect x="24" y="40" width="4" height="120" fill="#2f7d4f"/>
+    <text x="40" y="66">Development</text>
+    <text x="40" y="112" font-size="20">v2.5.0</text>
+    <rect x="200" y="40" width="160" height="120" fill="#fff" stroke="#d0d4d9"/>
+    <rect x="200" y="40" width="4" height="120" fill="#b7791f"/>
+    <text x="216" y="66">Staging</text>
+    <text x="216" y="112" font-size="20">v2.4.1</text>
+    <rect x="376" y="40" width="160" height="120" fill="#fff" stroke="#d0d4d9"/>
+    <rect x="376" y="40" width="4" height="120" fill="#b3261e"/>
+    <text x="392" y="66">Production</text>
+    <text x="392" y="112" font-size="20">v2.4.0</text>
+  </g>
+  <g font-size="12" fill="#5f6670">
+    <text x="40" y="136">a1b2c3d</text>
+    <text x="216" y="136">9f8e7d6</text>
+    <text x="392" y="136">4c5d6e7</text>
+    <rect x="24" y="184" width="512" height="1" fill="#d0d4d9"/>
+    <text x="24" y="216">v2.5.0 to Production is waiting for approval</text>
+    <rect x="456" y="200" width="80" height="26" fill="#1f5f8b"/>
+    <text x="496" y="218" fill="#fff" text-anchor="middle">Approve</text>
+    <rect x="24" y="240" width="512" height="1" fill="#d0d4d9"/>
+    <text x="24" y="272">v2.4.0 to Production succeeded</text>
+  </g>
+</svg>
