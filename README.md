@@ -173,6 +173,31 @@ dotnet dotnet-ef database drop -f --project DeployTrack.Api
 dotnet run --project DeployTrack.Api
 ```
 
+### Kliento pusės aplikacija
+
+Aplikacija yra `web` aplanke (React, TypeScript, Vite). Reikia Node.js 22 arba naujesnės
+versijos. Prieš ją paleidžiant turi veikti API.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Aplikacija atsidaro adresu http://localhost:5173. Prisijungti galima tais pačiais
+demonstraciniais naudotojais.
+
+API adresas nurodomas aplinkos kintamuoju `VITE_API_URL` (pagal nutylėjimą
+`http://localhost:5233`). Jis įrašomas į aplikaciją kuriant jos versiją, todėl debesyje
+nustatomas prieš `npm run build`. API priima užklausas tik iš adresų, nurodytų
+`appsettings.json` nustatyme `Cors:AllowedOrigins`; debesyje jis pakeičiamas aplinkos
+kintamuoju `Cors__AllowedOrigins__0`.
+
+* `npm run build`: sukuria talpinimui skirtą versiją `web/dist` aplanke;
+* `npm run lint`: patikrina kodą su oxlint.
+
+Naudotojo sąsajos eskizai (wireframes) yra `docs/wireframes` aplanke.
+
 ### Postman
 
 `postman/DeployTrack.postman_collection.json` importuojamas į Postman ir paleidžiamas per
