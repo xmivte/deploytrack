@@ -15,6 +15,10 @@ public class DeploymentResponse
     public DateTime DeployedAt { get; set; }
     public int? CreatedByUserId { get; set; }
 
+    // Shown in the frontend, so a client does not need the admin-only user list to know
+    // who registered the deployment.
+    public string? CreatedByEmail { get; set; }
+
     [JsonPropertyName("_links")]
     public List<LinkDto> Links { get; set; } = new();
 }

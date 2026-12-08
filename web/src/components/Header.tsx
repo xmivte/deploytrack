@@ -37,6 +37,7 @@ export default function Header() {
         {/* Clicking any link or button inside the menu also closes it on mobile. */}
         <nav className={menuOpen ? 'header-nav open' : 'header-nav'} onClick={() => setMenuOpen(false)}>
           {user && <NavLink to="/projects" className="header-link">Projects</NavLink>}
+          {user?.role === 'Admin' && <NavLink to="/users" className="header-link">Users</NavLink>}
 
           {user ? (
             <div className="header-account">

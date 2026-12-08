@@ -1,0 +1,38 @@
+/* Filters sit in one row on desktop and wrap onto more rows on narrow screens. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+.filters .field {
+  min-width: 160px;
+}
+
+.empty {
+  margin-top: var(--space-4);
+}
+
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The definition list in the details modal: labels on the left, values on the right. */
+.details {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: var(--space-3) var(--space-4);
+  font-size: 14px;
+}
+
+.details dt {
+  color: var(--text-muted);
+}
+
+.details-notes {
+  white-space: pre-wrap;
+}

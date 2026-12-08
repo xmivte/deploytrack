@@ -22,7 +22,9 @@ public class DeploymentService
     {
         await FindEnvironmentAsync(projectId, environmentId);
 
-        IQueryable<Deployment> deployments = _db.Deployments.Where(d => d.EnvironmentId == environmentId);
+        IQueryable<Deployment> deployments = _db.Deployments
+            .Include(d => d.CreatedByUser)
+            .Where(d => d.EnvironmentId == environmentId);
         string filterQuery = "";
 
         if (query.Status != null)
@@ -87,6 +89,9 @@ public class DeploymentService
 
         _db.Deployments.Add(deployment);
         await _db.SaveChangesAsync();
+
+        // Load the author so the response can include their email.
+        await _db.Entry(deployment).Reference(d => d.CreatedByUser).LoadAsync();
 
         return ToResponse(deployment, projectId, user);
     }
@@ -259,9 +264,11 @@ public class DeploymentService
     {
         await FindEnvironmentAsync(projectId, environmentId);
 
-        // The environment is loaded too, because an update needs its RequiresApproval flag.
+        // The environment is loaded too, because an update needs its RequiresApproval flag,
+        // and the author for the email in the response.
         Deployment? deployment = await _db.Deployments
             .Include(d => d.Environment)
+            .Include(d => d.CreatedByUser)
             .FirstOrDefaultAsync(d => d.Id == id && d.EnvironmentId == environmentId);
 
         if (deployment == null)
@@ -323,6 +330,7 @@ public class DeploymentService
             ReleaseNotes = deployment.ReleaseNotes,
             DeployedAt = deployment.DeployedAt,
             CreatedByUserId = deployment.CreatedByUserId,
+            CreatedByEmail = deployment.CreatedByUser?.Email,
             Links = links
         };
     }

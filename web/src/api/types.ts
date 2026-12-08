@@ -90,3 +90,34 @@ export interface ProjectOverview {
   projectName: string
   environments: EnvironmentOverview[]
 }
+
+export type DeploymentStatus =
+  | 'PendingApproval' | 'Approved' | 'Rejected' | 'InProgress' | 'Succeeded' | 'Failed' | 'Cancelled'
+
+export const deploymentStatuses: DeploymentStatus[] =
+  ['PendingApproval', 'Approved', 'Rejected', 'InProgress', 'Succeeded', 'Failed', 'Cancelled']
+
+export interface Deployment {
+  id: number
+  projectId: number
+  environmentId: number
+  version: string
+  commitSha: string
+  status: DeploymentStatus
+  releaseNotes: string | null
+  deployedAt: string
+  createdByUserId: number | null
+  createdByEmail: string | null
+  _links: Link[]
+}
+
+export interface DeploymentRequest {
+  version: string
+  commitSha: string
+  releaseNotes: string | null
+}
+
+// True when the API says this user may do the action right now, for example "approve".
+export function can(item: { _links: Link[] }, rel: string): boolean {
+  return item._links.some((link) => link.rel === rel)
+}
