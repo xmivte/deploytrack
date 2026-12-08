@@ -40,11 +40,11 @@ export default function UsersPage() {
       {message && <p className="form-success">{message}</p>}
 
       <div className="table-wrap">
-        <table className="table">
+        <table className="table table-compact">
           <thead>
             <tr>
               <th>Email</th>
-              <th>Registered</th>
+              <th className="hide-on-mobile">Registered</th>
               <th>Role</th>
             </tr>
           </thead>
@@ -52,7 +52,7 @@ export default function UsersPage() {
             {users.map((u) => (
               <tr key={u.id}>
                 <td>{u.email}</td>
-                <td className="muted">{new Date(u.createdAt).toLocaleDateString()}</td>
+                <td className="muted hide-on-mobile">{new Date(u.createdAt).toLocaleDateString()}</td>
                 <td>
                   {/* An admin cannot change their own role; the API refuses it too. */}
                   <select aria-label={`Role of ${u.email}`} className="role-select" value={u.role}

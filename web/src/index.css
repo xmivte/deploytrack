@@ -216,6 +216,21 @@ code {
   font-size: 14px;
 }
 
+/* A short table that should fit a phone screen instead of scrolling sideways. */
+.table-compact {
+  min-width: 0;
+}
+
+.table-compact td:first-child {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .hide-on-mobile {
+    display: none;
+  }
+}
+
 .table th {
   padding: var(--space-2) var(--space-3);
   font-weight: 600;
