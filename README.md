@@ -115,14 +115,28 @@ Administratorius galės:
 | Autorizacija | JWT su refresh žetonais | Serveris nesaugo sesijos būsenos, tinka REST |
 | API dokumentacija | OpenAPI (Swagger) | Specifikacija generuojama iš kodo, jos reikės galutinei ataskaitai |
 | API testavimas | Postman | Užklausų rinkinys visiems prieigos taškams |
-| Diegimas | Docker ir Azure | Ta pati vykdymo aplinka lokaliai ir serveryje |
+| Talpinimas | Azure App Service ir Azure Database for PostgreSQL | Valdomos paslaugos, nereikia prižiūrėti serverių; lokaliai duomenų bazė paleidžiama Docker konteineryje |
 
 ## 3. Diegimo diagrama
 
-Sistema talpinama Azure debesų paslaugose. Kliento pusės aplikacija talpinama Azure Static
-Web Apps paslaugoje, o API veikia Docker konteineryje. Naudotojas aplikaciją pasiekia per
-HTTPS. Aplikacija duomenis gauna ir keičia per DeployTrack API, naudodama REST principus ir
-JSON formatą. API su PostgreSQL duomenų baze bendrauja per Entity Framework Core.
+Sistema talpinama Azure debesų paslaugose:
+
+* Aplikacija: https://deploytrack-web-v66zw.azurewebsites.net
+* API: https://deploytrack-api-v66zw.azurewebsites.net
+* API dokumentacija: https://deploytrack-api-v66zw.azurewebsites.net/scalar
+
+Kliento pusės aplikacija ir API veikia dviejose Azure App Service svetainėse, kurios naudoja
+tą patį B1 planą (Italy North regionas). Aplikacija yra statiniai failai, kuriuos pateikia
+Node.js serveris pm2. Duomenų bazė yra Azure Database for PostgreSQL Flexible Server
+(PostgreSQL 17, Poland Central regionas).
+
+Naudotojas aplikaciją pasiekia per HTTPS. Aplikacija duomenis gauna ir keičia per DeployTrack
+API, naudodama REST principus ir JSON formatą. API su duomenų baze bendrauja per Entity
+Framework Core, ryšys šifruojamas SSL.
+
+Slaptos reikšmės (JWT raktas, duomenų bazės prisijungimas, demonstracinių naudotojų
+slaptažodis) nustatytos API svetainės nustatymuose ir repozitorijoje nelaikomos. Debesyje
+demonstracinių naudotojų slaptažodis skiriasi nuo nurodyto `appsettings.json`.
 
 ![Sistemos DeployTrack diegimo diagrama](docs/diegimo-diagrama.png)
 

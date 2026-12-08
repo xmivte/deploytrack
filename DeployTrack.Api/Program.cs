@@ -124,12 +124,10 @@ app.UseExceptionHandler();
 // Gives empty error responses, such as 404 for an unknown address, a ProblemDetails body.
 app.UseStatusCodePages();
 
-if (app.Environment.IsDevelopment())
-{
-    // The OpenAPI document is served at /openapi/v1.json and the Scalar UI at /scalar.
-    app.MapOpenApi();
-    app.MapScalarApiReference();
-}
+// The OpenAPI document is served at /openapi/v1.json and the Scalar UI at /scalar. Both are
+// also on in the deployed copy, so the API documentation can be opened from the website.
+app.MapOpenApi();
+app.MapScalarApiReference();
 
 app.UseCors();
 
