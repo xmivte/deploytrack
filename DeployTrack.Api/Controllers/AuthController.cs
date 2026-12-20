@@ -22,6 +22,7 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     [EndpointSummary("Register a new user with the Developer role")]
     [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, ProblemJson)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, ProblemJson)]
     public async Task<ActionResult<UserResponse>> Register(RegisterRequest request)
@@ -33,6 +34,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     [EndpointSummary("Log in and receive an access token and a refresh token")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemJson)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, ProblemJson)]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request)
@@ -44,7 +46,9 @@ public class AuthController : ControllerBase
     [HttpPost("refresh")]
     [EndpointSummary("Exchange a refresh token for a new pair of tokens")]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemJson)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, ProblemJson)]
     public async Task<ActionResult<AuthResponse>> Refresh(RefreshTokenRequest request)
     {
         AuthResponse tokens = await _authService.RefreshAsync(request);
@@ -55,7 +59,9 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     [EndpointSummary("Revoke the refresh token and the current access token")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest, ProblemJson)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized, ProblemJson)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status422UnprocessableEntity, ProblemJson)]
     public async Task<IActionResult> Logout(RefreshTokenRequest request)
     {
         // These values come from the access token that was sent with this request.
