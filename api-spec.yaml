@@ -1,0 +1,2893 @@
+openapi: 3.1.1
+info:
+  title: DeployTrack API
+  version: 1.0.0
+  description: |-
+    Diegimų sekimo sistemos DeployTrack REST API. Hierarchija: projektas, aplinka, diegimas.
+
+    Visiems metodams, išskyrus registraciją, prisijungimą ir žetono atnaujinimą, reikia antraštės Authorization: Bearer <accessToken>. Klaidos grąžinamos application/problem+json formatu (RFC 9457).
+
+    Dokumentas sugeneruotas iš kodo (Microsoft.AspNetCore.OpenApi), o lietuviški aprašai ir pavyzdžiai pridėti iš realių užklausų prie lokaliai paleistos API.
+servers:
+- url: http://localhost:5233
+  description: Lokaliai paleista API
+paths:
+  /api/auth/register:
+    post:
+      tags:
+      - Auth
+      summary: Register a new user with the Developer role
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              email: ona@deploytrack.test
+              password: Saugus-slaptazodis-1
+        required: true
+      responses:
+        '201':
+          description: Created. Naudotojas sukurtas. Atsakyme grąžinamas naudotojas be slaptažodžio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                id: 5
+                email: ona@deploytrack.test
+                role: Developer
+                createdAt: '2026-12-20T08:54:24.6303275Z'
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '409':
+          description: Conflict. Naudotojas su tokiu el. paštu jau yra.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: A user with email 'ona@deploytrack.test' already exists.
+                traceId: 00-b29968aaa046ced8af7e47aa63c5f0be-02ffa1dc6e5c08d9-00
+        '422':
+          description: Unprocessable Entity. Neteisingas el. pašto formatas arba slaptažodis trumpesnis
+            nei 8 simboliai.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc4918#section-11.2
+                title: Validation failed
+                status: 422
+                errors:
+                  email:
+                  - The Email field is not a valid e-mail address.
+                  password:
+                  - The field Password must be a string with a minimum length of 8 and a maximum length
+                    of 100.
+                traceId: 00-4889ec4e63c8158792d13e5a3c011501-32f912c757a45841-00
+      description: |-
+        Užregistruoja naują naudotoją. Naujam naudotojui visada suteikiama kūrėjo (Developer) rolė, o lauką role, jei jis atsiųstas, serveris ignoruoja.
+
+        Kas gali kviesti: neprisijungęs naudotojas.
+  /api/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Log in and receive an access token and a refresh token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: ona@deploytrack.test
+              password: Saugus-slaptazodis-1
+        required: true
+      responses:
+        '200':
+          description: OK. Prisijungta. Prieigos žetonas galioja 15 min., refresh žetonas 7 d.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+                accessTokenExpiresAt: '2026-12-20T09:09:24.7227008Z'
+                refreshToken: AZiOuf8Y/dMLB9vISlngUUhXr4rpzbIkWwBxRSvy...
+                refreshTokenExpiresAt: '2026-12-27T08:54:24.7228163Z'
+                user:
+                  id: 5
+                  email: ona@deploytrack.test
+                  role: Developer
+                  createdAt: '2026-12-20T08:54:24.630327Z'
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Neteisingas el. paštas arba slaptažodis. Abiem atvejais pranešimas
+            tas pats.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+                title: Unauthorized
+                status: 401
+                detail: Invalid email or password.
+                traceId: 00-1962acea0fb5b6978d970a0fbd72bbba-6907fd37488c3062-00
+        '422':
+          description: Unprocessable Entity. Nenurodytas el. paštas arba slaptažodis.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      description: |-
+        Patikrina el. paštą ir slaptažodį ir grąžina prieigos (access) bei atnaujinimo (refresh) žetonus.
+
+        Kas gali kviesti: neprisijungęs naudotojas.
+  /api/auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Exchange a refresh token for a new pair of tokens
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+            example:
+              refreshToken: AZiOuf8Y/dMLB9vISlngUUhXr4rpzbIkWwBxRSvyRTzYKQnAzdDe3eXNXGNcg/cPhUBwSbzji6kagz0Faeg8cQ==
+        required: true
+      responses:
+        '200':
+          description: OK. Grąžinama nauja žetonų pora.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              example:
+                accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ...
+                accessTokenExpiresAt: '2026-12-20T09:09:24.7981692Z'
+                refreshToken: PrBQRVYNrzAzqhyaKCoqJJ9Tdry0hqP6NzQoum8a...
+                refreshTokenExpiresAt: '2026-12-27T08:54:24.7982823Z'
+                user:
+                  id: 5
+                  email: ona@deploytrack.test
+                  role: Developer
+                  createdAt: '2026-12-20T08:54:24.630327Z'
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Refresh žetonas nerastas, pasibaigęs arba jau panaudotas. Pakartotinai
+            panaudojus žetoną atšaukiami visi to naudotojo refresh žetonai.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+                title: Unauthorized
+                status: 401
+                detail: The refresh token was already used. Please log in again.
+                traceId: 00-7f72f806374bf3dbf4542891c70b4f8a-eb772773d381bdd5-00
+        '422':
+          description: Unprocessable Entity. Nenurodytas refresh žetonas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      description: |-
+        Iškeičia refresh žetoną į naują žetonų porą. Panaudotas refresh žetonas atšaukiamas, todėl kiekvienas tinka tik vieną kartą.
+
+        Kas gali kviesti: neprisijungęs naudotojas (su refresh žetonu).
+  /api/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Revoke the refresh token and the current access token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+            example:
+              refreshToken: 8keyZh/5UCWWFr5/sxPVlsldHxM9IE1xCZYbDAAZcrs2W2qEbNFgLlivIeRoiMiAy0QPlyRl3mrarlsSAL0Izg==
+        required: true
+      responses:
+        '204':
+          description: No Content. Atsijungta.
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis jau atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+                title: Unauthorized
+                status: 401
+                traceId: 00-8ce63346db1d480f90866e6cf7ed604c-bc5fdf847eca8608-00
+        '422':
+          description: Unprocessable Entity. Nenurodytas refresh žetonas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Atšaukia nurodytą refresh žetoną ir dabartinį prieigos žetoną. Po atsijungimo tas pats prieigos žetonas nebepriimamas, nors jo galiojimas dar nesibaigė.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+  /api/auth/me:
+    get:
+      tags:
+      - Auth
+      summary: Get the logged in user
+      responses:
+        '200':
+          description: OK. Grąžinamas naudotojas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                id: 5
+                email: ona@deploytrack.test
+                role: Developer
+                createdAt: '2026-12-20T08:54:24.630327Z'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+                title: Unauthorized
+                status: 401
+                traceId: 00-b7c0eabfdfd5e5d766da0681349d7bf9-73391a5437b27cbf-00
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina prisijungusio naudotojo duomenis.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+  /api/projects/{projectId}/environments/{environmentId}/deployments:
+    get:
+      tags:
+      - Deployments
+      summary: List deployments of an environment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: Status
+        in: query
+        schema:
+          $ref: '#/components/schemas/DeploymentStatus'
+      - name: From
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: To
+        in: query
+        schema:
+          type: string
+          format: date
+      - name: Page
+        in: query
+        schema:
+          maximum: 2147483647
+          minimum: 1
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+      - name: PageSize
+        in: query
+        schema:
+          maximum: 50
+          minimum: 1
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinamas diegimų puslapis.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResponseOfDeploymentResponse'
+              example:
+                items:
+                - id: 19
+                  projectId: 1
+                  environmentId: 4
+                  version: v2.3.2
+                  commitSha: e72a4f1
+                  status: Succeeded
+                  releaseNotes: Released after the freeze ended.
+                  deployedAt: '2026-10-06T06:00:00Z'
+                  createdByUserId: 3
+                  createdByEmail: jonas@deploytrack.test
+                  _links:
+                  - rel: self
+                    href: /api/projects/1/environments/4/deployments/19
+                    method: GET
+                  - rel: environment
+                    href: /api/projects/1/environments/4
+                    method: GET
+                  - rel: project
+                    href: /api/projects/1
+                    method: GET
+                - id: 17
+                  projectId: 1
+                  environmentId: 4
+                  version: v2.3.1
+                  commitSha: 8d1e07c
+                  status: Succeeded
+                  releaseNotes: Hotfix for duplicate charges.
+                  deployedAt: '2026-09-18T06:00:00Z'
+                  createdByUserId: 3
+                  createdByEmail: jonas@deploytrack.test
+                  _links:
+                  - rel: self
+                    href: /api/projects/1/environments/4/deployments/17
+                    method: GET
+                  - rel: environment
+                    href: /api/projects/1/environments/4
+                    method: GET
+                  - rel: project
+                    href: /api/projects/1
+                    method: GET
+                page: 1
+                pageSize: 2
+                totalCount: 3
+                totalPages: 2
+                _links:
+                - rel: self
+                  href: /api/projects/1/environments/4/deployments?status=Succeeded&page=1&pageSize=2
+                  method: GET
+                - rel: first
+                  href: /api/projects/1/environments/4/deployments?status=Succeeded&page=1&pageSize=2
+                  method: GET
+                - rel: next
+                  href: /api/projects/1/environments/4/deployments?status=Succeeded&page=2&pageSize=2
+                  method: GET
+                - rel: last
+                  href: /api/projects/1/environments/4/deployments?status=Succeeded&page=2&pageSize=2
+                  method: GET
+                - rel: create
+                  href: /api/projects/1/environments/4/deployments
+                  method: POST
+        '400':
+          description: Bad Request. Netinkami užklausos parametrai, pavyzdžiui, pageSize didesnis nei
+            50 arba nežinoma filtro reikšmė.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: Bad Request
+                status: 400
+                errors:
+                  Status:
+                  - The value 'Blogas' is not valid for Status.
+                traceId: 00-2d7faae2eaf251102170c99c7cc03af1-fea2a0bf2e395400-00
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas arba aplinka nerasta, arba aplinka priklauso kitam projektui.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina aplinkos diegimų istoriją puslapiais, naujausi pirmi. Galima filtruoti pagal būseną (status) ir laikotarpį (from, to).
+
+        Kas gali kviesti: prisijungęs naudotojas.
+    post:
+      tags:
+      - Deployments
+      summary: Register a deployment; the status is set from the environment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeploymentRequest'
+            example:
+              version: v1.0.0
+              commitSha: 3f9c2ab
+              releaseNotes: Pirmoji versija.
+        required: true
+      responses:
+        '201':
+          description: Created. Diegimas užregistruotas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 49
+                projectId: 6
+                environmentId: 15
+                version: v1.0.0
+                commitSha: 3f9c2ab
+                status: PendingApproval
+                releaseNotes: Pirmoji versija.
+                deployedAt: '2026-12-20T08:54:25.2744252Z'
+                createdByUserId: 3
+                createdByEmail: jonas@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: GET
+                - rel: environment
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+                - rel: update
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: DELETE
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas arba aplinka nerasta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity. Versija ne vX.Y.Z formatu arba commit SHA nėra 7 iki 40 šešioliktainių
+            simbolių.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc4918#section-11.2
+                title: Validation failed
+                status: 422
+                errors:
+                  version:
+                  - Version must look like 1.2.3 or v1.2.3, optionally with a suffix like -beta.
+                  commitSha:
+                  - Commit SHA must be 7 to 40 hexadecimal characters.
+                traceId: 00-5a60b3452ab2d04e78299b126d2c00ee-b9de2ffea8f40635-00
+      security:
+      - Bearer: []
+      description: |-
+        Užregistruoja diegimą. Būseną nustato serveris: į aplinką, kuriai reikia patvirtinimo, diegimas patenka kaip PendingApproval, į kitas kaip Approved. Autorius imamas iš prieigos žetono.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+  /api/projects/{projectId}/environments/{environmentId}/deployments/{id}:
+    get:
+      tags:
+      - Deployments
+      summary: Get a deployment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinamas diegimas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 20
+                projectId: 1
+                environmentId: 4
+                version: v2.3.3
+                commitSha: 1b6d8e2
+                status: PendingApproval
+                releaseNotes: Refund rounding fix. Needs approval from the release manager.
+                deployedAt: '2026-10-17T12:00:00Z'
+                createdByUserId: 4
+                createdByEmail: egle@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/1/environments/4/deployments/20
+                  method: GET
+                - rel: environment
+                  href: /api/projects/1/environments/4
+                  method: GET
+                - rel: project
+                  href: /api/projects/1
+                  method: GET
+                - rel: approve
+                  href: /api/projects/1/environments/4/deployments/20/approve
+                  method: POST
+                - rel: reject
+                  href: /api/projects/1/environments/4/deployments/20/reject
+                  method: POST
+                - rel: cancel
+                  href: /api/projects/1/environments/4/deployments/20/cancel
+                  method: POST
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Diegimas nerastas arba nepriklauso nurodytai aplinkai.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina vieną diegimą. Nuorodų sąraše _links yra tik tie veiksmai, kuriuos prisijungęs naudotojas gali atlikti su šiuo diegimu jo dabartinėje būsenoje.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+    put:
+      tags:
+      - Deployments
+      summary: Replace a deployment (author before it runs, or admin)
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeploymentRequest'
+            example:
+              version: v1.0.1
+              commitSha: 8d41e07
+              releaseNotes: Pirmoji versija su pataisytu PVM skaičiavimu.
+        required: true
+      responses:
+        '200':
+          description: OK. Diegimas atnaujintas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 49
+                projectId: 6
+                environmentId: 15
+                version: v1.0.1
+                commitSha: 8d41e07
+                status: PendingApproval
+                releaseNotes: Pirmoji versija su pataisytu PVM skaičiavimu.
+                deployedAt: '2026-12-20T08:54:25.274425Z'
+                createdByUserId: 3
+                createdByEmail: jonas@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: GET
+                - rel: environment
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+                - rel: update
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: DELETE
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Diegimą užregistravo kitas naudotojas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.4
+                title: Forbidden
+                status: 403
+                detail: You can only change deployments you registered.
+                traceId: 00-66ecfbe0a8f683953054dbd3fe688a76-44a935af8c6c3a37-00
+        '404':
+          description: Not Found. Diegimas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Diegimas jau įvykdytas, todėl jo keisti nebegalima.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: A deployment with status Succeeded can no longer be changed.
+                traceId: 00-1584a3da2682a39865af71c32e909383-3312ff5fed08ad4e-00
+        '422':
+          description: Unprocessable Entity. JSON perskaitytas, bet laukų reikšmės pažeidžia validacijos
+            taisykles.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Pakeičia diegimo versiją, commit SHA ir išleidimo aprašą. Kūrėjas gali keisti tik savo diegimą, kol jis dar neįvykdytas.
+
+        Kas gali kviesti: diegimo autorius, administratorius.
+    delete:
+      tags:
+      - Deployments
+      summary: Delete a deployment (author before it runs, or admin)
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '204':
+          description: No Content. Diegimas ištrintas.
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Diegimą užregistravo kitas naudotojas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.4
+                title: Forbidden
+                status: 403
+                detail: You can only change deployments you registered.
+                traceId: 00-5b7859a4c66c921ae3e2bdde70ee7682-c44f11a4c63f5087-00
+        '404':
+          description: Not Found. Diegimas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Kūrėjo diegimas jau įvykdytas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Ištrina diegimą. Kūrėjas gali ištrinti tik savo dar neįvykdytą diegimą, administratorius bet kurį.
+
+        Kas gali kviesti: diegimo autorius, administratorius.
+  /api/projects/{projectId}/environments/{environmentId}/deployments/{id}/approve:
+    post:
+      tags:
+      - Deployments
+      summary: Approve a deployment that waits for approval
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Diegimas patvirtintas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 49
+                projectId: 6
+                environmentId: 15
+                version: v1.0.1
+                commitSha: 8d41e07
+                status: Approved
+                releaseNotes: Pirmoji versija su pataisytu PVM skaičiavimu.
+                deployedAt: '2026-12-20T08:54:25.274425Z'
+                createdByUserId: 3
+                createdByEmail: jonas@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: GET
+                - rel: environment
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+                - rel: cancel
+                  href: /api/projects/6/environments/15/deployments/49/cancel
+                  method: POST
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Kūrėjas negali tvirtinti diegimų.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.4
+                title: Forbidden
+                status: 403
+                traceId: 00-99ea1c325d855c34b7b7875fd5d96d91-8b413e936899f737-00
+        '404':
+          description: Not Found. Diegimas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Diegimas nebelaukia patvirtinimo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: A deployment with status Approved cannot be changed to Approved.
+                traceId: 00-308f97d7f76f6883722a564830a7f9e3-8311b1c9f0683c09-00
+      security:
+      - Bearer: []
+      description: |-
+        Patvirtina laukiantį diegimą (PendingApproval į Approved).
+
+        Kas gali kviesti: išleidimų vadovas, administratorius.
+  /api/projects/{projectId}/environments/{environmentId}/deployments/{id}/reject:
+    post:
+      tags:
+      - Deployments
+      summary: Reject a deployment that waits for approval
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Diegimas atmestas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 50
+                projectId: 6
+                environmentId: 15
+                version: v1.1.0
+                commitSha: b72e910
+                status: Rejected
+                releaseNotes: null
+                deployedAt: '2026-12-20T08:54:25.403766Z'
+                createdByUserId: 3
+                createdByEmail: jonas@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15/deployments/50
+                  method: GET
+                - rel: environment
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Kūrėjas negali atmesti diegimų.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Diegimas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Diegimas nebelaukia patvirtinimo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Atmeta laukiantį diegimą (PendingApproval į Rejected).
+
+        Kas gali kviesti: išleidimų vadovas, administratorius.
+  /api/projects/{projectId}/environments/{environmentId}/deployments/{id}/cancel:
+    post:
+      tags:
+      - Deployments
+      summary: Cancel a deployment that has not started
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Diegimas atšauktas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 51
+                projectId: 6
+                environmentId: 15
+                version: v1.2.0
+                commitSha: c0ffee1
+                status: Cancelled
+                releaseNotes: null
+                deployedAt: '2026-12-20T08:54:25.424556Z'
+                createdByUserId: 3
+                createdByEmail: jonas@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15/deployments/51
+                  method: GET
+                - rel: environment
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Kūrėjas negali atšaukti diegimų.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Diegimas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Diegimas jau prasidėjo arba baigtas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Atšaukia dar neprasidėjusį diegimą (PendingApproval arba Approved į Cancelled).
+
+        Kas gali kviesti: išleidimų vadovas, administratorius.
+  /api/projects/{projectId}/environments/{environmentId}/deployments/{id}/complete:
+    post:
+      tags:
+      - Deployments
+      summary: Report the result of an approved deployment (author or admin)
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: environmentId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteDeploymentRequest'
+            example:
+              result: Succeeded
+        required: true
+      responses:
+        '200':
+          description: OK. Rezultatas išsaugotas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeploymentResponse'
+              example:
+                id: 49
+                projectId: 6
+                environmentId: 15
+                version: v1.0.1
+                commitSha: 8d41e07
+                status: Succeeded
+                releaseNotes: Pirmoji versija su pataisytu PVM skaičiavimu.
+                deployedAt: '2026-12-20T08:54:25.274425Z'
+                createdByUserId: 3
+                createdByEmail: jonas@deploytrack.test
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15/deployments/49
+                  method: GET
+                - rel: environment
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+        '400':
+          description: Bad Request. Sugadintas JSON arba nežinoma result reikšmė.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Rezultatą gali pažymėti tik diegimo autorius arba administratorius.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Diegimas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Diegimas dar nepatvirtintas arba jau baigtas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: A deployment with status PendingApproval cannot be changed to Succeeded.
+                traceId: 00-c2bb8cf842529d5a15abd6aaa225f64a-e9c2478353228fa7-00
+        '422':
+          description: Unprocessable Entity. Nenurodytas laukas result.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Pažymi patvirtinto diegimo rezultatą: Succeeded arba Failed.
+
+        Kas gali kviesti: diegimo autorius, administratorius.
+  /api/projects/{projectId}/environments:
+    get:
+      tags:
+      - Environments
+      summary: List environments of a project
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: Type
+        in: query
+        schema:
+          $ref: '#/components/schemas/EnvironmentType'
+      - name: RequiresApproval
+        in: query
+        schema:
+          type: boolean
+      - name: Page
+        in: query
+        schema:
+          maximum: 2147483647
+          minimum: 1
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+      - name: PageSize
+        in: query
+        schema:
+          maximum: 50
+          minimum: 1
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinamas aplinkų puslapis.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResponseOfEnvironmentResponse'
+              example:
+                items:
+                - id: 4
+                  projectId: 1
+                  name: Production
+                  type: Production
+                  url: https://payments.example.com
+                  region: eu-central-1
+                  color: '#EF4444'
+                  requiresApproval: true
+                  _links:
+                  - rel: self
+                    href: /api/projects/1/environments/4
+                    method: GET
+                  - rel: project
+                    href: /api/projects/1
+                    method: GET
+                  - rel: deployments
+                    href: /api/projects/1/environments/4/deployments
+                    method: GET
+                  - rel: update
+                    href: /api/projects/1/environments/4
+                    method: PUT
+                  - rel: delete
+                    href: /api/projects/1/environments/4
+                    method: DELETE
+                page: 1
+                pageSize: 10
+                totalCount: 1
+                totalPages: 1
+                _links:
+                - rel: self
+                  href: /api/projects/1/environments?requiresApproval=true&page=1&pageSize=10
+                  method: GET
+                - rel: first
+                  href: /api/projects/1/environments?requiresApproval=true&page=1&pageSize=10
+                  method: GET
+                - rel: last
+                  href: /api/projects/1/environments?requiresApproval=true&page=1&pageSize=10
+                  method: GET
+                - rel: create
+                  href: /api/projects/1/environments
+                  method: POST
+        '400':
+          description: Bad Request. Netinkami užklausos parametrai, pavyzdžiui, pageSize didesnis nei
+            50 arba nežinoma filtro reikšmė.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina projekto aplinkas puslapiais. Galima filtruoti pagal tipą (type) ir pagal tai, ar reikia patvirtinimo (requiresApproval).
+
+        Kas gali kviesti: prisijungęs naudotojas.
+    post:
+      tags:
+      - Environments
+      summary: Create an environment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnvironmentRequest'
+            example:
+              name: Production
+              type: Production
+              url: https://billing.acme-retail.example
+              region: eu-central-1
+              color: '#c0392b'
+              requiresApproval: true
+        required: true
+      responses:
+        '201':
+          description: Created. Aplinka sukurta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvironmentResponse'
+              example:
+                id: 15
+                projectId: 6
+                name: Production
+                type: Production
+                url: https://billing.acme-retail.example
+                region: eu-central-1
+                color: '#c0392b'
+                requiresApproval: true
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+                - rel: deployments
+                  href: /api/projects/6/environments/15/deployments
+                  method: GET
+                - rel: update
+                  href: /api/projects/6/environments/15
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/6/environments/15
+                  method: DELETE
+        '400':
+          description: Bad Request. Sugadintas JSON arba nežinomas aplinkos tipas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Projektas jau turi aplinką tokiu pavadinimu.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: Project 6 already has an environment named 'Production'.
+                traceId: 00-96c5fb301d4167d04feb9e555ed6f724-41ce3fabd15ee9cd-00
+        '422':
+          description: 'Unprocessable Entity. Pavadinimas per trumpas, neteisingas adresas arba spalva
+            ne #rrggbb formatu.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Sukuria aplinką projekte. Lauku requiresApproval nurodoma, ar diegimui į šią aplinką reikės patvirtinimo.
+
+        Kas gali kviesti: administratorius.
+  /api/projects/{projectId}/environments/{id}:
+    get:
+      tags:
+      - Environments
+      summary: Get an environment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinama aplinka.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvironmentResponse'
+              example:
+                id: 4
+                projectId: 1
+                name: Production
+                type: Production
+                url: https://payments.example.com
+                region: eu-central-1
+                color: '#EF4444'
+                requiresApproval: true
+                _links:
+                - rel: self
+                  href: /api/projects/1/environments/4
+                  method: GET
+                - rel: project
+                  href: /api/projects/1
+                  method: GET
+                - rel: deployments
+                  href: /api/projects/1/environments/4/deployments
+                  method: GET
+                - rel: update
+                  href: /api/projects/1/environments/4
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/1/environments/4
+                  method: DELETE
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas arba aplinka nerasta, arba aplinka priklauso kitam projektui.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+                title: Not Found
+                status: 404
+                detail: Environment 4 was not found in project 2.
+                traceId: 00-f1c2676ecb6e80536ead22e7d90ec0e9-50efc2b2939b39c7-00
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina vieną aplinką.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+    put:
+      tags:
+      - Environments
+      summary: Replace an environment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnvironmentRequest'
+            example:
+              name: Production
+              type: Production
+              url: https://billing.acme-retail.example
+              region: eu-north-1
+              color: '#c0392b'
+              requiresApproval: true
+        required: true
+      responses:
+        '200':
+          description: OK. Aplinka atnaujinta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnvironmentResponse'
+              example:
+                id: 15
+                projectId: 6
+                name: Production
+                type: Production
+                url: https://billing.acme-retail.example
+                region: eu-north-1
+                color: '#c0392b'
+                requiresApproval: true
+                _links:
+                - rel: self
+                  href: /api/projects/6/environments/15
+                  method: GET
+                - rel: project
+                  href: /api/projects/6
+                  method: GET
+                - rel: deployments
+                  href: /api/projects/6/environments/15/deployments
+                  method: GET
+                - rel: update
+                  href: /api/projects/6/environments/15
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/6/environments/15
+                  method: DELETE
+        '400':
+          description: Bad Request. Sugadintas JSON arba nežinomas aplinkos tipas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas arba aplinka nerasta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Kita to paties projekto aplinka jau turi tokį pavadinimą.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity. JSON perskaitytas, bet laukų reikšmės pažeidžia validacijos
+            taisykles.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Pakeičia visus aplinkos laukus nauja reikšme.
+
+        Kas gali kviesti: administratorius.
+    delete:
+      tags:
+      - Environments
+      summary: Delete an environment
+      parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '204':
+          description: No Content. Aplinka ištrinta.
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas arba aplinka nerasta.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Aplinkoje dar yra diegimų.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: Environment 15 still has deployments. Delete them first.
+                traceId: 00-ea75f283461a46d17536e9f1dd9dce3d-00c89326aae8c6bd-00
+      security:
+      - Bearer: []
+      description: |-
+        Ištrina aplinką. Aplinką galima ištrinti tik tada, kai joje nebėra diegimų.
+
+        Kas gali kviesti: administratorius.
+  /api/projects:
+    get:
+      tags:
+      - Projects
+      summary: List projects
+      parameters:
+      - name: Search
+        in: query
+        schema:
+          type: string
+      - name: Page
+        in: query
+        schema:
+          maximum: 2147483647
+          minimum: 1
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+      - name: PageSize
+        in: query
+        schema:
+          maximum: 50
+          minimum: 1
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinamas projektų puslapis su nuorodomis į kitus puslapius.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedResponseOfProjectResponse'
+              example:
+                items:
+                - id: 1
+                  name: Payments Service
+                  description: Processes card payments, bank transfers and refunds for the online store.
+                  repositoryUrl: https://github.com/acme-retail/payments-service
+                  logoUrl: null
+                  createdAt: '2026-03-14T08:00:00Z'
+                  _links:
+                  - rel: self
+                    href: /api/projects/1
+                    method: GET
+                  - rel: environments
+                    href: /api/projects/1/environments
+                    method: GET
+                  - rel: overview
+                    href: /api/projects/1/overview
+                    method: GET
+                  - rel: update
+                    href: /api/projects/1
+                    method: PUT
+                  - rel: delete
+                    href: /api/projects/1
+                    method: DELETE
+                page: 1
+                pageSize: 2
+                totalCount: 1
+                totalPages: 1
+                _links:
+                - rel: self
+                  href: /api/projects?search=service&page=1&pageSize=2
+                  method: GET
+                - rel: first
+                  href: /api/projects?search=service&page=1&pageSize=2
+                  method: GET
+                - rel: last
+                  href: /api/projects?search=service&page=1&pageSize=2
+                  method: GET
+                - rel: create
+                  href: /api/projects
+                  method: POST
+        '400':
+          description: Bad Request. Netinkami užklausos parametrai, pavyzdžiui, pageSize didesnis nei
+            50 arba nežinoma filtro reikšmė.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: Bad Request
+                status: 400
+                errors:
+                  PageSize:
+                  - The field PageSize must be between 1 and 50.
+                traceId: 00-67af1956ffb934ea7f76d4042086a1b8-76345fac4c2acdb6-00
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina projektų sąrašą puslapiais. Parametras search filtruoja pagal pavadinimą, page ir pageSize nurodo puslapį.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+    post:
+      tags:
+      - Projects
+      summary: Create a project
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRequest'
+            example:
+              name: Billing Service
+              description: Sąskaitų išrašymas ir mokėjimų priminimai.
+              repositoryUrl: https://github.com/acme-retail/billing-service
+        required: true
+      responses:
+        '201':
+          description: Created. Projektas sukurtas, Location antraštėje nurodytas jo adresas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+              example:
+                id: 6
+                name: Billing Service
+                description: Sąskaitų išrašymas ir mokėjimų priminimai.
+                repositoryUrl: https://github.com/acme-retail/billing-service
+                logoUrl: null
+                createdAt: '2026-12-20T08:54:25.0714251Z'
+                _links:
+                - rel: self
+                  href: /api/projects/6
+                  method: GET
+                - rel: environments
+                  href: /api/projects/6/environments
+                  method: GET
+                - rel: overview
+                  href: /api/projects/6/overview
+                  method: GET
+                - rel: update
+                  href: /api/projects/6
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/6
+                  method: DELETE
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+                title: Bad Request
+                status: 400
+                errors:
+                  $.name:
+                  - 'Expected depth to be zero at the end of the JSON payload. There is an open JSON object
+                    or array that should be closed. Path: $.name | LineNumber: 0 | BytePositionInLine:
+                    10.'
+                traceId: 00-2ecc208a55e7ddc483274e1c0239f094-4043b4630d6e5c67-00
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.4
+                title: Forbidden
+                status: 403
+                traceId: 00-a2b886a8845726fd63a6aadd9e597e04-776e54e378b119e1-00
+        '409':
+          description: Conflict. Projektas tokiu pavadinimu jau yra.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: A project named 'Payments Service' already exists.
+                traceId: 00-e3f38449160d98c6ff2f9348674c3361-17cfe5e4bc107302-00
+        '422':
+          description: Unprocessable Entity. Pavadinimas trumpesnis nei 2 simboliai arba neteisingas repozitorijos
+            ar logotipo adresas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc4918#section-11.2
+                title: Validation failed
+                status: 422
+                errors:
+                  name:
+                  - The field Name must be a string with a minimum length of 2 and a maximum length of
+                    100.
+                  repositoryUrl:
+                  - The RepositoryUrl field is not a valid fully-qualified http, https, or ftp URL.
+                traceId: 00-3f49d22f9f1eedf5e65271fa733cbe50-eff98ac73bea8f09-00
+      security:
+      - Bearer: []
+      description: |-
+        Sukuria projektą.
+
+        Kas gali kviesti: administratorius.
+  /api/projects/{id}:
+    get:
+      tags:
+      - Projects
+      summary: Get a project
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinamas projektas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+              example:
+                id: 1
+                name: Payments Service
+                description: Processes card payments, bank transfers and refunds for the online store.
+                repositoryUrl: https://github.com/acme-retail/payments-service
+                logoUrl: null
+                createdAt: '2026-03-14T08:00:00Z'
+                _links:
+                - rel: self
+                  href: /api/projects/1
+                  method: GET
+                - rel: environments
+                  href: /api/projects/1/environments
+                  method: GET
+                - rel: overview
+                  href: /api/projects/1/overview
+                  method: GET
+                - rel: update
+                  href: /api/projects/1
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/1
+                  method: DELETE
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+                title: Not Found
+                status: 404
+                detail: Project 9999 was not found.
+                traceId: 00-fc5f0b69ceecb3e9cd49dd00ef736d24-07adb681f86ad489-00
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina vieną projektą.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+    put:
+      tags:
+      - Projects
+      summary: Replace a project
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRequest'
+            example:
+              name: Billing Service
+              description: Sąskaitų išrašymas, mokėjimų priminimai ir kreditinės sąskaitos.
+              repositoryUrl: https://github.com/acme-retail/billing-service
+        required: true
+      responses:
+        '200':
+          description: OK. Projektas atnaujintas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectResponse'
+              example:
+                id: 6
+                name: Billing Service
+                description: Sąskaitų išrašymas, mokėjimų priminimai ir kreditinės sąskaitos.
+                repositoryUrl: https://github.com/acme-retail/billing-service
+                logoUrl: null
+                createdAt: '2026-12-20T08:54:25.071425Z'
+                _links:
+                - rel: self
+                  href: /api/projects/6
+                  method: GET
+                - rel: environments
+                  href: /api/projects/6/environments
+                  method: GET
+                - rel: overview
+                  href: /api/projects/6/overview
+                  method: GET
+                - rel: update
+                  href: /api/projects/6
+                  method: PUT
+                - rel: delete
+                  href: /api/projects/6
+                  method: DELETE
+        '400':
+          description: 'Bad Request. Užklausos nepavyko perskaityti: sugadintas JSON arba netinkamas reikšmės
+            tipas.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Kitas projektas jau turi tokį pavadinimą.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '422':
+          description: Unprocessable Entity. JSON perskaitytas, bet laukų reikšmės pažeidžia validacijos
+            taisykles.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Pakeičia visus projekto laukus nauja reikšme.
+
+        Kas gali kviesti: administratorius.
+    delete:
+      tags:
+      - Projects
+      summary: Delete a project
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '204':
+          description: No Content. Projektas ištrintas.
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Projektas dar turi aplinkų, jas reikia ištrinti pirmiausia.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: Project 6 still has environments. Delete them first.
+                traceId: 00-e17cf29a7b18d98539546b086ec324f5-2a82c83540ea9717-00
+      security:
+      - Bearer: []
+      description: |-
+        Ištrina projektą. Projektą galima ištrinti tik tada, kai jis nebeturi aplinkų.
+
+        Kas gali kviesti: administratorius.
+  /api/projects/{id}/overview:
+    get:
+      tags:
+      - Projects
+      summary: Project overview with the version running in each environment
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      responses:
+        '200':
+          description: OK. Grąžinama apžvalga.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOverviewResponse'
+              example:
+                projectId: 1
+                projectName: Payments Service
+                environments:
+                - environmentId: 1
+                  name: Development
+                  type: Development
+                  requiresApproval: false
+                  currentVersion: v2.4.0-beta
+                  currentCommitSha: 5a90f3c
+                  deployedAt: '2026-10-14T16:45:00Z'
+                  _links:
+                  - rel: environment
+                    href: /api/projects/1/environments/1
+                    method: GET
+                  - rel: deployments
+                    href: /api/projects/1/environments/1/deployments
+                    method: GET
+                - environmentId: 2
+                  name: Testing
+                  type: Testing
+                  requiresApproval: false
+                  currentVersion: v2.4.0-beta
+                  currentCommitSha: 5a90f3c
+                  deployedAt: '2026-10-15T11:00:00Z'
+                  _links:
+                  - rel: environment
+                    href: /api/projects/1/environments/2
+                    method: GET
+                  - rel: deployments
+                    href: /api/projects/1/environments/2/deployments
+                    method: GET
+                - environmentId: 3
+                  name: Staging
+                  type: Staging
+                  requiresApproval: false
+                  currentVersion: v2.3.3
+                  currentCommitSha: 1b6d8e2
+                  deployedAt: '2026-10-12T09:10:00Z'
+                  _links:
+                  - rel: environment
+                    href: /api/projects/1/environments/3
+                    method: GET
+                  - rel: deployments
+                    href: /api/projects/1/environments/3/deployments
+                    method: GET
+                - environmentId: 4
+                  name: Production
+                  type: Production
+                  requiresApproval: true
+                  currentVersion: v2.3.2
+                  currentCommitSha: e72a4f1
+                  deployedAt: '2026-10-06T06:00:00Z'
+                  _links:
+                  - rel: environment
+                    href: /api/projects/1/environments/4
+                    method: GET
+                  - rel: deployments
+                    href: /api/projects/1/environments/4/deployments
+                    method: GET
+                _links:
+                - rel: self
+                  href: /api/projects/1/overview
+                  method: GET
+                - rel: project
+                  href: /api/projects/1
+                  method: GET
+                - rel: environments
+                  href: /api/projects/1/environments
+                  method: GET
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Projektas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Projekto apžvalga: visos projekto aplinkos ir kiekvienoje jų šiuo metu veikianti versija. Atsakymas sudaromas iš trijų esybių.
+
+        Kas gali kviesti: prisijungęs naudotojas.
+  /api/users:
+    get:
+      tags:
+      - Users
+      summary: List users
+      responses:
+        '200':
+          description: OK. Grąžinamas naudotojų sąrašas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserResponse'
+              example:
+              - id: 1
+                email: admin@deploytrack.test
+                role: Admin
+                createdAt: '2026-12-20T08:54:23.370371Z'
+              - id: 2
+                email: manager@deploytrack.test
+                role: ReleaseManager
+                createdAt: '2026-12-20T08:54:23.404857Z'
+              - id: 3
+                email: jonas@deploytrack.test
+                role: Developer
+                createdAt: '2026-12-20T08:54:23.439183Z'
+              - id: 4
+                email: egle@deploytrack.test
+                role: Developer
+                createdAt: '2026-12-20T08:54:23.473514Z'
+              - id: 5
+                email: ona@deploytrack.test
+                role: Developer
+                createdAt: '2026-12-20T08:54:24.630327Z'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.4
+                title: Forbidden
+                status: 403
+                traceId: 00-871757c3265c950b5c14ebaeb30ddac6-a667c7aa63aa88db-00
+      security:
+      - Bearer: []
+      description: |-
+        Grąžina visų naudotojų sąrašą.
+
+        Kas gali kviesti: administratorius.
+  /api/users/{id}/role:
+    put:
+      tags:
+      - Users
+      summary: Change the role of a user
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type: integer
+          format: int32
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+            example:
+              role: ReleaseManager
+        required: true
+      responses:
+        '200':
+          description: OK. Rolė pakeista.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+              example:
+                id: 5
+                email: ona@deploytrack.test
+                role: ReleaseManager
+                createdAt: '2026-12-20T08:54:24.630327Z'
+        '400':
+          description: Bad Request. Sugadintas JSON arba nežinoma rolė.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+        '401':
+          description: Unauthorized. Nėra prieigos žetono arba jis netinkamas, pasibaigęs ar atšauktas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '403':
+          description: Forbidden. Naudotojo rolė neleidžia atlikti šio veiksmo.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '404':
+          description: Not Found. Naudotojas nerastas.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+        '409':
+          description: Conflict. Administratorius negali pakeisti savo paties rolės, kad sistemoje visada
+            liktų administratorius.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+              example:
+                type: https://tools.ietf.org/html/rfc9110#section-15.5.10
+                title: Conflict
+                status: 409
+                detail: You cannot change your own role.
+                traceId: 00-2fbf21199da91aa7a9039d6ac8dead5e-6eb7af6056a69ad8-00
+        '422':
+          description: Unprocessable Entity. Nenurodyta rolė.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ValidationProblemDetails'
+      security:
+      - Bearer: []
+      description: |-
+        Pakeičia naudotojo rolę.
+
+        Kas gali kviesti: administratorius.
+components:
+  schemas:
+    AuthResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        accessTokenExpiresAt:
+          type: string
+          format: date-time
+        refreshToken:
+          type: string
+        refreshTokenExpiresAt:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/UserResponse'
+    ChangeRoleRequest:
+      required:
+      - role
+      type: object
+      properties:
+        role:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/UserRole'
+    CompleteDeploymentRequest:
+      required:
+      - result
+      type: object
+      properties:
+        result:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/DeploymentResult'
+    DeploymentRequest:
+      required:
+      - version
+      - commitSha
+      type: object
+      properties:
+        version:
+          maxLength: 50
+          minLength: 0
+          pattern: ^v?\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$
+          type: string
+        commitSha:
+          pattern: ^[0-9a-fA-F]{7,40}$
+          type: string
+        releaseNotes:
+          maxLength: 2000
+          minLength: 0
+          type:
+          - 'null'
+          - string
+    DeploymentResponse:
+      type: object
+      properties:
+        id:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        projectId:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        environmentId:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        version:
+          type: string
+        commitSha:
+          type: string
+        status:
+          $ref: '#/components/schemas/DeploymentStatus'
+        releaseNotes:
+          type:
+          - 'null'
+          - string
+        deployedAt:
+          type: string
+          format: date-time
+        createdByUserId:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
+        createdByEmail:
+          type:
+          - 'null'
+          - string
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    DeploymentResult:
+      enum:
+      - Succeeded
+      - Failed
+      type: string
+    DeploymentStatus:
+      enum:
+      - PendingApproval
+      - Approved
+      - Rejected
+      - InProgress
+      - Succeeded
+      - Failed
+      - Cancelled
+      type: string
+    EnvironmentOverview:
+      type: object
+      properties:
+        environmentId:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/EnvironmentType'
+        requiresApproval:
+          type: boolean
+        currentVersion:
+          type:
+          - 'null'
+          - string
+        currentCommitSha:
+          type:
+          - 'null'
+          - string
+        deployedAt:
+          type:
+          - 'null'
+          - string
+          format: date-time
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    EnvironmentRequest:
+      required:
+      - name
+      - type
+      type: object
+      properties:
+        name:
+          maxLength: 50
+          minLength: 2
+          type: string
+        type:
+          oneOf:
+          - type: 'null'
+          - $ref: '#/components/schemas/EnvironmentType'
+        url:
+          maxLength: 300
+          minLength: 0
+          type:
+          - 'null'
+          - string
+          format: uri
+        region:
+          maxLength: 50
+          minLength: 0
+          type:
+          - 'null'
+          - string
+        color:
+          pattern: ^#[0-9A-Fa-f]{6}$
+          type:
+          - 'null'
+          - string
+        requiresApproval:
+          type: boolean
+    EnvironmentResponse:
+      type: object
+      properties:
+        id:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        projectId:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/EnvironmentType'
+        url:
+          type:
+          - 'null'
+          - string
+        region:
+          type:
+          - 'null'
+          - string
+        color:
+          type:
+          - 'null'
+          - string
+        requiresApproval:
+          type: boolean
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    EnvironmentType:
+      enum:
+      - Development
+      - Testing
+      - Staging
+      - Production
+      type: string
+    LinkDto:
+      required:
+      - rel
+      - href
+      - method
+      type: object
+      properties:
+        rel:
+          type: string
+        href:
+          type: string
+        method:
+          type: string
+    LoginRequest:
+      required:
+      - email
+      - password
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+    PagedResponseOfDeploymentResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeploymentResponse'
+        page:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        pageSize:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        totalCount:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        totalPages:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    PagedResponseOfEnvironmentResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnvironmentResponse'
+        page:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        pageSize:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        totalCount:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        totalPages:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    PagedResponseOfProjectResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectResponse'
+        page:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        pageSize:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        totalCount:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        totalPages:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+          - 'null'
+          - string
+        title:
+          type:
+          - 'null'
+          - string
+        status:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
+        detail:
+          type:
+          - 'null'
+          - string
+        instance:
+          type:
+          - 'null'
+          - string
+    ProjectOverviewResponse:
+      type: object
+      properties:
+        projectId:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        projectName:
+          type: string
+        environments:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnvironmentOverview'
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    ProjectRequest:
+      required:
+      - name
+      type: object
+      properties:
+        name:
+          maxLength: 100
+          minLength: 2
+          type: string
+        description:
+          maxLength: 1000
+          minLength: 0
+          type:
+          - 'null'
+          - string
+        repositoryUrl:
+          maxLength: 300
+          minLength: 0
+          type:
+          - 'null'
+          - string
+          format: uri
+        logoUrl:
+          maxLength: 300
+          minLength: 0
+          type:
+          - 'null'
+          - string
+          format: uri
+    ProjectResponse:
+      type: object
+      properties:
+        id:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        name:
+          type: string
+        description:
+          type:
+          - 'null'
+          - string
+        repositoryUrl:
+          type:
+          - 'null'
+          - string
+        logoUrl:
+          type:
+          - 'null'
+          - string
+        createdAt:
+          type: string
+          format: date-time
+        _links:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkDto'
+    RefreshTokenRequest:
+      required:
+      - refreshToken
+      type: object
+      properties:
+        refreshToken:
+          type: string
+    RegisterRequest:
+      required:
+      - email
+      - password
+      type: object
+      properties:
+        email:
+          maxLength: 254
+          minLength: 0
+          type: string
+        password:
+          maxLength: 100
+          minLength: 8
+          type: string
+    UserResponse:
+      type: object
+      properties:
+        id:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - integer
+          - string
+          format: int32
+        email:
+          type: string
+        role:
+          $ref: '#/components/schemas/UserRole'
+        createdAt:
+          type: string
+          format: date-time
+    UserRole:
+      enum:
+      - Developer
+      - ReleaseManager
+      - Admin
+      type: string
+    ValidationProblemDetails:
+      type: object
+      properties:
+        type:
+          type:
+          - 'null'
+          - string
+        title:
+          type:
+          - 'null'
+          - string
+        status:
+          pattern: ^-?(?:0|[1-9]\d*)$
+          type:
+          - 'null'
+          - integer
+          - string
+          format: int32
+        detail:
+          type:
+          - 'null'
+          - string
+        instance:
+          type:
+          - 'null'
+          - string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+  securitySchemes:
+    Bearer:
+      type: http
+      description: The accessToken from POST /api/auth/login.
+      scheme: bearer
+      bearerFormat: JWT
+tags:
+- name: Auth
+  description: Registracija, prisijungimas, žetonų atnaujinimas ir atsijungimas
+- name: Projects
+  description: Projektai
+- name: Environments
+  description: Projekto aplinkos
+- name: Deployments
+  description: Aplinkos diegimai ir jų būsenų keitimas
+- name: Users
+  description: Naudotojų rolės (tik administratoriui)
